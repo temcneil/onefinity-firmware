@@ -20,10 +20,11 @@ __pycache__
 *.zip
 /rpi-share
 /rpi-root
-/package-lock.json
+# package-lock.json is committed so builds are repeatable
 /src/bbserial/linux-rpi-raspberrypi-kernel*
 /src/bbserial/raspberrypi-kernel*
 *.rej
 *.elf
 *.hex
 .idea/deployment.xml
+/dist
