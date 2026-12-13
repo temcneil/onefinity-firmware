@@ -23,9 +23,22 @@ if $UPDATE_PY; then
     systemctl enable bbctrl
 fi
 
+# Only reflash the AVR (motor controller) when its firmware actually changed.
+# A power cut during a flash is the riskiest moment of an install, and this
+# firmware reuses Onefinity's 1.6.6 AVR image unchanged.
+AVR_HEX=src/avr/bbctrl-avr-firmware.hex
+AVR_HASH_FILE=/var/lib/bbctrl/avr-firmware.sha256
+AVR_HASH=$(sha256sum $AVR_HEX | cut -d' ' -f1)
+if $UPDATE_AVR && [ -e $AVR_HASH_FILE ] && \
+       [ "$(cat $AVR_HASH_FILE)" = "$AVR_HASH" ]; then
+    echo "AVR firmware unchanged, not reflashing"
+    UPDATE_AVR=false
+fi
+
 if $UPDATE_AVR; then
     chmod +x ./scripts/avr109-flash.py
-    ./scripts/avr109-flash.py src/avr/bbctrl-avr-firmware.hex
+    ./scripts/avr109-flash.py $AVR_HEX &&
+        echo $AVR_HASH > $AVR_HASH_FILE
 fi
 
 # Update config.txt

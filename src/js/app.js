@@ -185,15 +185,9 @@ module.exports = new Vue({
         },
 
         check: async function() {
-            try {
-                const response = await fetch("https://raw.githubusercontent.com/OneFinityCNC/onefinity-release/master/latest.txt", {
-                    cache: "no-cache"
-                });
-
-                this.latestVersion = (await response.text()).trim();
-            } catch (err) {
-                this.latestVersion = "";
-            }
+            // Custom firmware: never check Onefinity's release feed, which
+            // would offer to replace this firmware with stock 1.6.6.
+            this.latestVersion = "";
         },
 
         upgrade: function() {

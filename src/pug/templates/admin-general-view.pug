@@ -1,16 +1,10 @@
 script#admin-general-view-template(type="text/x-template")
   #admin-general
     h2 Firmware
-    button.pure-button.pure-button-primary(@click="check") Check
-    button.pure-button.pure-button-primary(@click="upgrade") Upgrade via Web
+    p Custom firmware {{config.full_version}}. Install updates with Upgrade via File.
     label.pure-button.pure-button-primary(@click="upload_firmware") Upgrade via File
     form.upload-firmware.file-upload
       input(type="file", accept=".bz2", @change="upload")
-
-    p
-      input(type="checkbox", v-model="autoCheckUpgrade",
-        @change="change_auto_check_upgrade")
-      label(for="auto-check-upgrade") &nbsp; Automatically check for upgrades
 
     h2 Configuration
     button.pure-button.pure-button-primary(@click="backup") Backup
