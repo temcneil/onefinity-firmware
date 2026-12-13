@@ -1,0 +1,13 @@
+{
+  "motors": [
+    {
+      "max-soft-limit": 410
+    },
+    {
+      "max-soft-limit": 410
+    },
+    {
+      "max-soft-limit": 410
+    }
+  ]
+}

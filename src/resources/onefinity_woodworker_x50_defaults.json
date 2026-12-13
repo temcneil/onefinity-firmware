@@ -1,0 +1,14 @@
+{
+  "motors": [
+    {
+      "travel-per-rev": 16,
+      "max-soft-limit": 816
+    },
+    {
+      "max-soft-limit": 816
+    },
+    {
+      "max-soft-limit": 816
+    }
+  ]
+}
