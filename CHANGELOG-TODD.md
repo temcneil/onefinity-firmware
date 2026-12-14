@@ -1,5 +1,9 @@
 # Changelog (custom firmware)
 
+## 2.2.0
+- The touchscreen browser starts in kiosk mode again: full screen, with no tabs, address bar or window
+  frame. The installer restarts the controller once to apply it.
+
 ## 2.1.0
 - Admin > General: **Check for updates** looks for the newest approved release on GitHub
   (github.com/temcneil/onefinity-firmware) and **Install** downloads, checks and installs it after a

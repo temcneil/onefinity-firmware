@@ -110,6 +110,11 @@ fi
 # Install .Xresources & .xinitrc
 cp scripts/Xresources ~pi/.Xresources
 chown pi:pi ~pi/.Xresources
+# The browser's start options live in .xinitrc, read only when the screen
+# starts, so restart when they change
+if ! diff -q scripts/xinitrc ~pi/.xinitrc >/dev/null 2>&1; then
+    REBOOT=true
+fi
 cp scripts/xinitrc ~pi/.xinitrc
 chmod +x ~pi/.xinitrc
 chown pi:pi ~pi/.xinitrc

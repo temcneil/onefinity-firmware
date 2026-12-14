@@ -17,7 +17,8 @@ while true; do
         xrdb /home/pi/.Xresources
 
         # Start browser
-        /usr/local/bin/browser --no-first-run --disable-infobars \
+        # --kiosk: full screen with no tabs, address bar or window frame
+        /usr/local/bin/browser --kiosk --no-first-run --disable-infobars \
          --noerrdialogs --disable-3d-apis http://localhost/
     fi
 
