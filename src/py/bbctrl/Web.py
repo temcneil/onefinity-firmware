@@ -3,10 +3,12 @@ import json
 import tornado
 import sockjs.tornado
 import datetime
+import time
 import subprocess
 import socket
 from tornado.web import HTTPError
 from tornado import gen
+import tornado.process
 from tornado.escape import url_unescape
 import re
 import bbctrl
@@ -363,11 +365,62 @@ class ConfigResetHandler(bbctrl.APIHandler):
     def put_ok(self): self.get_ctrl().config.reset()
 
 
+def check_machine_idle(ctrl):
+    state = ctrl.state.get('xx', '')
+    cycle = ctrl.state.get('cycle', 'idle')
+
+    if state in ('RUNNING', 'HOLDING', 'STOPPING') or cycle != 'idle':
+        raise HTTPError(409, 'Stop the machine before updating the firmware')
+
+
+@gen.coroutine
+def run_script(cmd):
+    """Run a command without blocking the server. Returns (stdout, stderr, exit code)."""
+    STREAM = tornado.process.Subprocess.STREAM
+    proc = tornado.process.Subprocess(cmd, stdout = STREAM, stderr = STREAM)
+
+    out, err = yield [proc.stdout.read_until_close(),
+                      proc.stderr.read_until_close()]
+    ret = yield proc.wait_for_exit(False)
+
+    raise gen.Return((out.decode('utf8', 'replace'),
+                      err.decode('utf8', 'replace').strip(), ret))
+
+
+class FirmwareLatestHandler(bbctrl.APIHandler):
+    """Newest approved firmware release on GitHub, cached for 10 minutes."""
+    cache = None
+
+
+    @gen.coroutine
+    def get(self):
+        now = time.time()
+        cached = FirmwareLatestHandler.cache
+        refresh = self.get_query_argument('refresh', '')
+
+        if cached is not None and now - cached[0] < 600 and not refresh:
+            data = cached[1]
+
+        else:
+            out, err, ret = yield run_script(
+                ['/usr/local/bin/check-bbctrl-update'])
+
+            if ret:
+                raise HTTPError(502, '%s', err or 'Could not check for updates')
+
+            data = json.loads(out)
+            FirmwareLatestHandler.cache = (now, data)
+
+        self.write_json(data)
+
+
 class FirmwareUpdateHandler(bbctrl.APIHandler):
     def prepare(self): pass
 
 
     def put_ok(self):
+        check_machine_idle(self.get_ctrl())
+
         if not 'firmware' in self.request.files:
             raise HTTPError(401, 'Missing "firmware"')
 
@@ -383,9 +436,25 @@ class FirmwareUpdateHandler(bbctrl.APIHandler):
 
 
 class UpgradeHandler(bbctrl.APIHandler):
-    def put_ok(self):
+    """Install the approved GitHub release the user confirmed."""
+
+    @gen.coroutine
+    def put(self):
+        check_machine_idle(self.get_ctrl())
+
+        version = str(self.json.get('version', ''))
+        if not re.match(r'^\d+\.\d+\.\d+$', version):
+            raise HTTPError(400, 'Missing or invalid firmware version')
+
+        # Download and verify first, so a failure leaves the controller running
+        out, err, ret = yield run_script(
+            ['/usr/local/bin/upgrade-bbctrl', 'download', version])
+
+        if ret: raise HTTPError(502, '%s', err or 'Firmware download failed')
+
         self.get_ctrl().lcd.goodbye('Upgrading firmware')
-        subprocess.Popen(['/usr/local/bin/upgrade-bbctrl'])
+        subprocess.Popen(['/usr/local/bin/update-bbctrl'])
+        self.write_json('ok')
 
 
 class PathHandler(bbctrl.APIHandler):
@@ -909,6 +978,7 @@ class Web(tornado.web.Application):
             (r'/api/config/reset', ConfigResetHandler),
             (r'/api/config/restore',ConfigRestoreHandler),
             (r'/api/firmware/update', FirmwareUpdateHandler),
+            (r'/api/firmware/latest', FirmwareLatestHandler),
             (r'/api/upgrade', UpgradeHandler),
             (r'/api/file(/[^/]+)?', bbctrl.FileHandler),
             (r'/api/path/([^/]+)((/positions)|(/speeds))?', PathHandler),

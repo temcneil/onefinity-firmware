@@ -1,10 +1,25 @@
 script#admin-general-view-template(type="text/x-template")
   #admin-general
     h2 Firmware
-    p Custom firmware {{config.full_version}}. Install updates with Upgrade via File.
-    label.pure-button.pure-button-primary(@click="upload_firmware") Upgrade via File
-    form.upload-firmware.file-upload
-      input(type="file", accept=".bz2", @change="upload")
+    p Custom firmware {{config.full_version}}, updated from github.com/temcneil/onefinity-firmware.
+    .firmware-update
+      button.pure-button.pure-button-primary(@click="check",
+        :disabled="$root.updateBusy") Check for updates
+      button.pure-button.button-success(@click="upgrade",
+        v-if="$root.show_upgrade()", :disabled="$root.updateBusy")
+        | Install {{$root.latestVersion}}
+      label.pure-button(@click="upload_firmware") Upgrade via File
+      form.upload-firmware.file-upload
+        input(type="file", accept=".bz2", @change="upload")
+
+    p.firmware-update-status(v-if="$root.updateStatus") {{$root.updateStatus}}
+    pre.firmware-update-notes(v-if="$root.show_upgrade() && $root.latestNotes")
+      | {{$root.latestNotes}}
+
+    p
+      input(type="checkbox", v-model="autoCheckUpgrade",
+        @change="change_auto_check_upgrade")
+      label(for="auto-check-upgrade") &nbsp; Check for updates when the controller starts
 
     h2 Configuration
     button.pure-button.pure-button-primary(@click="backup") Backup

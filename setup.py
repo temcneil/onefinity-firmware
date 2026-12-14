@@ -27,6 +27,7 @@ setup(
     scripts = [
         'scripts/update-bbctrl',
         'scripts/upgrade-bbctrl',
+        'scripts/check-bbctrl-update',
         'scripts/sethostname',
         'scripts/reset-video',
         'scripts/config-wifi',

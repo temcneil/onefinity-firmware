@@ -15,6 +15,15 @@ if (document.getElementById("adminViewSvelte") != undefined) {
   SvelteComponents.createComponent("AdminNetworkView");
 }
 
+// The API returns errors as JSON text like {"message": "...", "code": 409}
+function api_error_message(error) {
+    try {
+        return JSON.parse(error.message).message || error.message;
+    } catch (err) {
+        return error.message || String(error);
+    }
+}
+
 function parse_version(v) {
     const pattern = /^(\d+)\.(\d+)\.(\d+)(?:[-.]?(.*))?$/;
     const [ version, major, minor, patch, pre ] = v.trim().match(pattern) || [];
@@ -133,6 +142,9 @@ module.exports = new Vue({
           checkedUpgrade: false,
           firmwareName: "",
           latestVersion: "",
+          latestNotes: "",
+          updateStatus: "",
+          updateBusy: false,
         };
     },
 
@@ -184,10 +196,30 @@ module.exports = new Vue({
             this.update();
         },
 
-        check: async function() {
-            // Custom firmware: never check Onefinity's release feed, which
-            // would offer to replace this firmware with stock 1.6.6.
-            this.latestVersion = "";
+        // Ask the controller for the newest approved release on Todd's GitHub
+        // (never Onefinity's feed, which would offer stock 1.6.6).
+        // refresh skips the controller's 10 minute cache.
+        check: async function(refresh) {
+            this.updateBusy = true;
+            this.updateStatus = "Checking GitHub for updates...";
+
+            try {
+                const latest = await api.get("firmware/latest" + (refresh ? "?refresh=1" : ""));
+                this.latestVersion = latest.version;
+                this.latestNotes = latest.notes || "";
+
+                if (this.show_upgrade()) {
+                    this.updateStatus = `Version ${latest.version} is available.`;
+                } else {
+                    this.updateStatus = `You have the latest version (${latest.version}).`;
+                }
+            } catch (error) {
+                this.latestVersion = "";
+                this.latestNotes = "";
+                this.updateStatus = "Could not check for updates: " + api_error_message(error);
+            } finally {
+                this.updateBusy = false;
+            }
         },
 
         upgrade: function() {
@@ -282,13 +314,18 @@ module.exports = new Vue({
 
         upgrade_confirmed: async function() {
             this.confirmUpgrade = false;
+            this.updateBusy = true;
+            this.updateStatus = `Downloading version ${this.latestVersion}...`;
 
             try {
-                await api.put("upgrade");
+                await api.put("upgrade", { version: this.latestVersion });
+                this.updateStatus = `Installing version ${this.latestVersion}. The controller will restart.`;
                 this.firmwareUpgrading = true;
             } catch (error) {
                 console.error("Error during upgrade:", error);
-                alert("Error during upgrade");
+                this.updateStatus = "Update failed: " + api_error_message(error);
+            } finally {
+                this.updateBusy = false;
             }
         },
 

@@ -132,16 +132,17 @@ html(lang="en")
         button.pure-button.pure-button-primary(@click="errorShow = false") OK
 
     message(:show.sync="confirmUpgrade")
-      h3(slot="header") Upgrade Firmware?
+      h3(slot="header") Install firmware {{latestVersion}}?
       div(slot="body")
         p
-          | Are you sure you want to upgrade the firmware to version
-          | {{latestVersion}}?
+          | The controller will download version {{latestVersion}} from GitHub,
+          | install it and restart. This takes a few minutes. Do not turn off
+          | the power until the screen comes back.
 
       div(slot="footer")
         button.pure-button(@click="confirmUpgrade=false") Cancel
         button.pure-button.pure-button-primary(@click="upgrade_confirmed")
-          | Upgrade
+          | Install
 
     message(:show.sync="confirmUpload")
       h3(slot="header") Upload Firmware?

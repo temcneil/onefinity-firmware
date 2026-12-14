@@ -1,7 +1,57 @@
 #!/bin/bash
-# Custom firmware: online upgrades from Onefinity's release feed are turned off,
-# because they would replace this firmware with stock Onefinity 1.6.6.
-# Install updates from a file with Admin > Upgrade via File instead.
-echo "Online upgrade is disabled in this custom firmware. Use Upgrade via File." >&2
-logger "bbctrl: online upgrade refused (custom firmware)"
-exit 1
+# Download an approved firmware release from GitHub and stage it for install.
+#
+# Usage: upgrade-bbctrl download <version>
+#
+# Only downloads and verifies. The server then runs update-bbctrl, the same
+# installer used by Upgrade via File. Nothing is installed if any step fails.
+
+MODE=$1
+VERSION=$2
+
+if [ "$MODE" != download ] || [ -z "$VERSION" ]; then
+    echo "Usage: upgrade-bbctrl download <version>" >&2
+    exit 2
+fi
+
+(
+    flock -n 9 || { echo "A firmware download is already running" >&2; exit 1; }
+
+    INFO=$(/usr/local/bin/check-bbctrl-update) || exit 1
+
+    read -r LATEST PKG_URL SHA_URL < <(echo "$INFO" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print(d["version"], d["package_url"], d["sha256_url"])')
+
+    if [ "$LATEST" != "$VERSION" ]; then
+        echo "Version $VERSION is no longer the latest approved release (now $LATEST). Check again." >&2
+        exit 1
+    fi
+
+    DIR=/var/lib/bbctrl/firmware
+    mkdir -p $DIR
+    TMP=$DIR/download.tar.bz2
+    rm -f $TMP
+
+    logger "bbctrl: downloading firmware $VERSION from $PKG_URL"
+
+    if ! curl -sSfL -m 600 -o $TMP "$PKG_URL" 2>/dev/null; then
+        rm -f $TMP
+        echo "Download of firmware $VERSION failed. Nothing was installed." >&2
+        exit 1
+    fi
+
+    EXPECTED=$(curl -sSfL -m 60 "$SHA_URL" 2>/dev/null | cut -d' ' -f1)
+    ACTUAL=$(sha256sum $TMP | cut -d' ' -f1)
+
+    if [ -z "$EXPECTED" ] || [ "$EXPECTED" != "$ACTUAL" ]; then
+        rm -f $TMP
+        echo "Firmware $VERSION failed its checksum. Nothing was installed." >&2
+        exit 1
+    fi
+
+    mv $TMP $DIR/update.tar.bz2
+    logger "bbctrl: firmware $VERSION downloaded and verified"
+
+) 9> /var/lock/bbctrl.upgrade.lock

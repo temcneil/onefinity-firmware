@@ -190,7 +190,7 @@ module.exports = {
       }
     },
     check: function () {
-      this.$dispatch("check");
+      this.$dispatch("check", true);
     },
 
     upgrade: function () {

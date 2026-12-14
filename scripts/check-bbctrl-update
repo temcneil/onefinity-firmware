@@ -1,0 +1,47 @@
+#!/bin/bash
+# Print the newest approved firmware release on GitHub as JSON.
+# "Approved" means the release Todd marked as latest; pre-releases are ignored.
+# Used by the controller's Admin > Check for updates (GET /api/firmware/latest).
+
+REPO=temcneil/onefinity-firmware
+API=https://api.github.com/repos/$REPO/releases/latest
+
+BODY=$(mktemp)
+trap 'rm -f "$BODY"' EXIT
+
+CODE=$(curl -sS -m 20 -o "$BODY" -w '%{http_code}' \
+    -H 'Accept: application/vnd.github+json' \
+    -H 'User-Agent: onefinity-controller' "$API" 2>/dev/null)
+
+case "$CODE" in
+    200) ;;
+    404) echo "No approved firmware release on GitHub yet" >&2; exit 1 ;;
+    000) echo "Could not reach GitHub. Check the controller's internet connection." >&2; exit 1 ;;
+    *) echo "GitHub answered with error $CODE" >&2; exit 1 ;;
+esac
+
+python3 - "$BODY" <<'PYEOF'
+import json, sys
+
+with open(sys.argv[1]) as f: release = json.load(f)
+
+tag = release.get('tag_name', '')
+package = sha256 = None
+for asset in release.get('assets', []):
+    name = asset.get('name', '')
+    if name.endswith('.tar.bz2'): package = asset
+    elif name.endswith('.tar.bz2.sha256'): sha256 = asset
+
+if not tag.startswith('v') or package is None or sha256 is None:
+    sys.stderr.write('The latest release on GitHub is missing its firmware package\n')
+    sys.exit(1)
+
+print(json.dumps({
+    'version': tag[1:],
+    'name': release.get('name') or tag,
+    'notes': release.get('body') or '',
+    'published': release.get('published_at') or '',
+    'package_url': package['browser_download_url'],
+    'sha256_url': sha256['browser_download_url'],
+    }))
+PYEOF
