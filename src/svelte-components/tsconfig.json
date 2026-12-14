@@ -9,7 +9,8 @@
     "paths": {
 			"$lib/*": ["src/lib/*"],
 			"$components/*": ["src/components/*"],
-			"$dialogs/*": ["src/dialogs/*"]
+			"$dialogs/*": ["src/dialogs/*"],
+			"$shop/*": ["src/shop/*"]
 		},
     /**
      * Typecheck JS in `.svelte` and `.js` files by default.

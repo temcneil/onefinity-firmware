@@ -34,6 +34,9 @@ html(lang="en")
         .pure-menu
           ul.pure-menu-list
             li.pure-menu-heading
+              a.pure-menu-link(href="/shop/") Touch screen
+
+            li.pure-menu-heading
               a.pure-menu-link(href="#control") Control
 
             li.pure-menu-heading
@@ -90,6 +93,8 @@ html(lang="en")
               title="Raspberry Pi temperature too high.")
           
           .whitespace
+
+          a.touch-screen-link(href="/shop/") Touch screen
 
           div
             button.rotary-button(:disabled="!enable_rotary", :class="is_rotary_active && 'active'", @click="showSwitchRotaryModeDialog")

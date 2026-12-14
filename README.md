@@ -21,9 +21,16 @@ The web interface and Python server come from this folder. The motor controller 
 `bbserial` kernel module and the CAMotics path planner come unchanged from Onefinity's official package in
 `upstream/`.
 
+## Screens
+
+Since 3.0.0 the controller starts on the touchscreen screen at `http://<controller>/shop/` (source in
+`src/svelte-components/src/shop`). The classic Onefinity screen is still at `http://<controller>/`, reached
+from Settings, Classic screen, and it has a **Touch screen** button to come back. In the new screen,
+Settings, Firmware opens the classic Admin page with Check for updates and Upgrade via File.
+
 ## Installing
 
-1. On the controller or a PC browser, open Admin > General.
+1. On the controller or a PC browser, open Admin > General (new screen: Settings, Firmware).
 2. **Upgrade via File**, pick `onefinity-todd-<version>.tar.bz2`, confirm.
 3. The controller installs and restarts on its own (a few minutes). Admin > General then shows the new version.
 

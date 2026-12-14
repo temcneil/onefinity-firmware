@@ -1,5 +1,25 @@
 # Changelog (custom firmware)
 
+## 3.0.0
+New touchscreen screen, built for fat fingers and no scrolling. The controller starts on it; the
+classic Onefinity screen is still one tap away (Settings, Classic screen) and has a "Touch screen"
+button to come back.
+- One screen at 1366x768 (scales to 1920x1080): loaded file with progress ring, run time, elapsed,
+  remaining and ETA; Start/Resume, Pause and Stop always visible.
+- Work position with Homed badges, Zero all/X/Y/Z (with confirm), tap a number to type a position.
+- Jog in Step (0.1/1/10/100 mm or 0.005 to 5 in) or Shuttle (hold to move, Slow 50 or Fast 100 mm/s).
+- Home All/X/Y/Z, Go to XY origin, Go to Z origin (with confirm), Probe Z and Probe XYZ (stock routine).
+- G-code messages with OK buttons, pause reasons and recent warnings on the main screen.
+- View panel: 3D preview of the loaded file (drawn without WebGL, drag to turn, full screen) or a
+  still picture from the Tapo camera (Refresh). No USB camera needed.
+- Macro buttons along the bottom (with confirm).
+- MDI and console pop-up with a G-code keypad and recent commands; commands that move ask first.
+- Files pop-up: list, preview, load, delete, upload.
+- Settings as big tiles (most open the matching classic page), Cameras setup with on-screen keyboard.
+- Info pop-up from the IP button: IP address, onefinity.local, firmware, network and Pi temperature.
+- New server endpoints: /api/shop/settings (kept in shop.json, password never sent back) and
+  /api/camera/snapshot (needs ffmpeg on the controller).
+
 ## 2.2.0
 - The touchscreen browser starts in kiosk mode again: full screen, with no tabs, address bar or window
   frame. The installer restarts the controller once to apply it.

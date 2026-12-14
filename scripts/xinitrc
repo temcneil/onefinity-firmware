@@ -18,8 +18,9 @@ while true; do
 
         # Start browser
         # --kiosk: full screen with no tabs, address bar or window frame
+        # /shop/ is the touchscreen screen; the classic screen is at /
         /usr/local/bin/browser --kiosk --no-first-run --disable-infobars \
-         --noerrdialogs --disable-3d-apis http://localhost/
+         --noerrdialogs --disable-3d-apis http://localhost/shop/
     fi
 
     sleep 1

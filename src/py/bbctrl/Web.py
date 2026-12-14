@@ -9,6 +9,7 @@ import socket
 from tornado.web import HTTPError
 from tornado import gen
 import tornado.process
+import tornado.ioloop
 from tornado.escape import url_unescape
 import re
 import bbctrl
@@ -455,6 +456,139 @@ class UpgradeHandler(bbctrl.APIHandler):
         self.get_ctrl().lcd.goodbye('Upgrading firmware')
         subprocess.Popen(['/usr/local/bin/update-bbctrl'])
         self.write_json('ok')
+
+
+SHOP_DEFAULTS = {
+    'camera_view': 'preview',     # what the view panel shows first
+    'tapo_host': '',
+    'tapo_user': '',
+    'tapo_password': '',
+    'tapo_stream': 'stream2',     # stream1 = full quality, stream2 = small
+    'recent_mdi': [],
+}
+
+
+def load_shop_settings(handler):
+    settings = dict(SHOP_DEFAULTS)
+    try:
+        with open(handler.get_path('shop.json'), 'r') as f:
+            saved = json.load(f)
+        if isinstance(saved, dict):
+            for key in SHOP_DEFAULTS:
+                if key in saved: settings[key] = saved[key]
+    except Exception: pass
+    return settings
+
+
+class ShopSettingsHandler(bbctrl.APIHandler):
+    """Settings for the touchscreen screen, kept apart from config.json."""
+
+    def get(self):
+        settings = load_shop_settings(self)
+        # Never send the camera password back to a browser
+        settings['tapo_has_password'] = bool(settings['tapo_password'])
+        del settings['tapo_password']
+        self.write_json(settings)
+
+
+    def put_ok(self):
+        settings = load_shop_settings(self)
+
+        for key, value in self.json.items():
+            if key not in SHOP_DEFAULTS: continue
+            if key == 'tapo_password' and value is None: continue
+            if key == 'recent_mdi':
+                if not isinstance(value, list): continue
+                value = [str(v)[:200] for v in value][:12]
+            elif not isinstance(value, str): continue
+            settings[key] = value[:200] if isinstance(value, str) else value
+
+        path = self.get_path('shop.json')
+        with open(path + '.tmp', 'w') as f:
+            json.dump(settings, f)
+        os.chmod(path + '.tmp', 0o600)
+        os.rename(path + '.tmp', path)
+
+
+def find_ffmpeg():
+    for path in ('/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg',
+                 '/var/lib/bbctrl/bin/ffmpeg'):
+        if os.path.exists(path): return path
+    return shutil.which('ffmpeg')
+
+
+class CameraSnapshotHandler(bbctrl.APIHandler):
+    """One still image from the Tapo camera, grabbed from its RTSP stream."""
+    busy = False
+
+
+    def set_default_headers(self):
+        self.set_header('Content-Type', 'application/json')
+        self.set_header('Cache-Control', 'no-store')
+
+
+    @gen.coroutine
+    def get(self):
+        settings = load_shop_settings(self)
+        host = settings['tapo_host'].strip()
+
+        if not host:
+            raise HTTPError(400, 'Set the Tapo camera address in Settings, Cameras')
+
+        if not re.match(r'^[A-Za-z0-9.\-]+$', host):
+            raise HTTPError(400, 'The Tapo camera address is not valid')
+
+        ffmpeg = find_ffmpeg()
+        if not ffmpeg:
+            raise HTTPError(501, 'The camera still needs ffmpeg, which is not '
+                            'installed on this controller')
+
+        if CameraSnapshotHandler.busy:
+            raise HTTPError(429, 'Already getting a picture, try again')
+
+        from urllib.parse import quote
+        auth = ''
+        if settings['tapo_user']:
+            auth = quote(settings['tapo_user'], safe = '') + ':' + \
+                quote(settings['tapo_password'], safe = '') + '@'
+        stream = 'stream1' if settings['tapo_stream'] == 'stream1' else 'stream2'
+        url = 'rtsp://%s%s:554/%s' % (auth, host, stream)
+
+        cmd = [ffmpeg, '-hide_banner', '-loglevel', 'error',
+               '-rtsp_transport', 'tcp', '-i', url, '-an',
+               '-frames:v', '1', '-q:v', '4', '-f', 'image2', '-vcodec',
+               'mjpeg', 'pipe:1']
+
+        CameraSnapshotHandler.busy = True
+        STREAM = tornado.process.Subprocess.STREAM
+        proc = tornado.process.Subprocess(cmd, stdout = STREAM, stderr = STREAM)
+
+        def kill():
+            try: proc.proc.kill()
+            except Exception: pass
+
+        timer = tornado.ioloop.IOLoop.current().call_later(15, kill)
+
+        try:
+            out, err = yield [proc.stdout.read_until_close(),
+                              proc.stderr.read_until_close()]
+            ret = yield proc.wait_for_exit(False)
+        finally:
+            tornado.ioloop.IOLoop.current().remove_timeout(timer)
+            CameraSnapshotHandler.busy = False
+
+        if ret or not out:
+            err = err.decode('utf8', 'replace').strip()
+            if settings['tapo_password']:
+                err = err.replace(quote(settings['tapo_password'], safe = ''), '***')
+            if '401' in err: msg = 'The camera refused the user name or password'
+            elif ret < 0: msg = 'The camera did not answer in time'
+            else: msg = 'Could not get a picture from the camera'
+            if err: msg += ' (%s)' % err.splitlines()[-1][:160]
+            raise HTTPError(502, '%s', msg)
+
+        self.set_header('Content-Type', 'image/jpeg')
+        self.write(out)
 
 
 class PathHandler(bbctrl.APIHandler):
@@ -1002,6 +1136,8 @@ class Web(tornado.web.Application):
             (r'/api/time', TimeHandler),
             (r'/api/rotary', RotaryHandler),
             (r'/api/remote-diagnostics', RemoteDiagnosticsHandler),
+            (r'/api/shop/settings', ShopSettingsHandler),
+            (r'/api/camera/snapshot', CameraSnapshotHandler),
             (r'/(.*)', StaticFileHandler,
              {'path': bbctrl.get_resource('http/'),
               'default_filename': 'index.html'}),

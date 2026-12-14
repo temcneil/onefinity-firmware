@@ -1,0 +1,55 @@
+@use "sass:color";
+
+@use "@material/theme/color-palette";
+
+// Shop screen: dark theme matching the touchscreen layout
+@use "@material/theme/index" as theme with (
+  $primary: #cdb8ff,
+  $secondary: #4a4555,
+  $surface: #2a2731,
+  $background: #1c1a22,
+  $error: #ff8a80,
+  $on-primary: #1c1a22,
+  $on-surface: #ece9f2
+);
+
+@use "@material/elevation/mdc-elevation";
+@use "@material/list";
+
+@include list.deprecated-core-styles;
+
+:root {
+  --mdc-theme-text-primary-on-background: #ece9f2;
+
+  .mdc-dialog .mdc-dialog__surface {
+    background: #2a2731;
+    color: #ece9f2;
+    border-radius: 16px;
+  }
+
+  .mdc-dialog .mdc-dialog__content {
+    color: #d6d2de;
+    font-size: 17px;
+  }
+
+  .mdc-dialog .mdc-dialog__title {
+    color: #ece9f2;
+    font-weight: bold;
+  }
+
+  .mdc-dialog .mdc-button {
+    min-height: 48px;
+    min-width: 96px;
+    font-size: 16px;
+  }
+
+  .mdc-text-field__input {
+    color: #ece9f2 !important;
+  }
+
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}

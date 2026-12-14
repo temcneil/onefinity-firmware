@@ -1,0 +1,106 @@
+/* Touchscreen screen. Chromium on the controller is old (Raspbian Stretch),
+   so no flexbox gap, inset or aspect-ratio: spacing uses grid-gap or margins. */
+:root {
+    --bg: #1c1a22;
+    --card: #2a2731;
+    --raised: #3a3644;
+    --border: #4a4555;
+    --accent: #cdb8ff;
+    --on-accent: #1c1a22;
+    --text: #ece9f2;
+    --muted: #a8a3b3;
+    --well: #15131a;
+    --danger: #d32f2f;
+    --warn: #f0b45a;
+    --ok: #8fd19e;
+    --mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, "DejaVu Sans", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+button {
+    font-family: inherit;
+    border: 0;
+    cursor: pointer;
+    color: var(--text);
+    background: var(--raised);
+    font-size: 15px;
+    font-weight: 500;
+    border-radius: 999px;
+    padding: 0 16px;
+    outline: none;
+    touch-action: manipulation;
+}
+button:active:not(:disabled) { filter: brightness(1.25); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.accent { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+button.danger { background: var(--danger); color: #fff; font-weight: 700; }
+button.ghost { background: transparent; border: 1px solid var(--border); }
+
+input {
+    font-family: inherit;
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px 16px;
+}
+
+.label { font-size: 13px; color: var(--muted); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); }
+
+/* Stacks without flex gap */
+.vstack { display: grid; grid-auto-flow: row; grid-gap: 10px; align-content: start; }
+.hstack { display: flex; align-items: center; }
+.hstack > * + * { margin-left: 10px; }
+.grow { flex-grow: 1; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 8px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 10px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-gap: 8px; }
+
+/* Segmented control */
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--border); border-radius: 22px; overflow: hidden; }
+.seg button { border-radius: 0; background: transparent; height: 42px; font-size: 14px; font-weight: 400; padding: 0 12px; }
+.seg button.on { background: var(--border); font-weight: 600; }
+
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Modal pop-ups */
+.scrim {
+    position: fixed;
+    left: 0; top: 0; right: 0; bottom: 0;
+    background: rgba(8, 7, 11, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+.modal {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 20px 22px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+.modal h2 { margin: 0; font-size: 20px; font-weight: 600; }
+
+/* SMUI dialogs from the classic screen sit above our pop-ups */
+.mdc-dialog { z-index: 20 !important; }

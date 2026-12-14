@@ -99,6 +99,16 @@ $(TARGET_DIR)/%.html: src/pug/%.pug node_modules FORCE
 	@mkdir -p $(TARGET_DIR)
 	$(PUG) -O pug-opts.js -P $< -o $(TARGET_DIR) || (rm -f $@; exit 1)
 
+	# Touchscreen screen at /shop/
+	cd src/svelte-components && rm -rf dist-shop && npm run build:shop
+	@rm -rf $(TARGET_DIR)/shop && mkdir -p $(TARGET_DIR)/shop/fonts
+	cp src/svelte-components/dist-shop/* $(TARGET_DIR)/shop/
+	cp src/svelte-components/shop-static/index.html $(TARGET_DIR)/shop/
+	cp src/svelte-components/shop-static/fonts/fonts.css $(TARGET_DIR)/shop/fonts/
+	cp src/svelte-components/node_modules/@fontsource/inter/files/inter-latin-[4567]00-normal.woff2 $(TARGET_DIR)/shop/fonts/
+	cp src/svelte-components/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-[56]00-normal.woff2 $(TARGET_DIR)/shop/fonts/
+	cp src/static/js/sockjs.min.js $(TARGET_DIR)/shop/
+
 clean:
 	rm -rf rpi-share
 	git clean -fxd
