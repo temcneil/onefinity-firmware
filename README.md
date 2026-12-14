@@ -7,7 +7,8 @@ Custom firmware for the Onefinity X35 Woodworker controller, based on Onefinity'
 
 GitHub builds every change (Actions tab, "Build" workflow). Each new version pushed to `main` is published
 as a **pre-release** with its package attached. Pre-releases are for testing: the controller's update button
-ignores them. To approve one, open it under Releases and choose **Set as the latest release**.
+ignores them. To approve one, open it under Releases, tap the edit (pencil) button, change **Release label** from
+**Pre-release** to **None**, and save. It then shows as **Latest**, which is what the controller installs.
 
 To build by hand on Linux or WSL with Node 16:
 
