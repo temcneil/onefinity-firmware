@@ -511,8 +511,8 @@ class ShopSettingsHandler(bbctrl.APIHandler):
 
 
 def find_ffmpeg():
-    for path in ('/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg',
-                 '/var/lib/bbctrl/bin/ffmpeg'):
+    for path in ('/usr/local/lib/onefinity-todd/ffmpeg', '/usr/bin/ffmpeg',
+                 '/usr/local/bin/ffmpeg'):
         if os.path.exists(path): return path
     return shutil.which('ffmpeg')
 
@@ -541,7 +541,8 @@ class CameraSnapshotHandler(bbctrl.APIHandler):
         ffmpeg = find_ffmpeg()
         if not ffmpeg:
             raise HTTPError(501, 'The camera still needs ffmpeg, which is not '
-                            'installed on this controller')
+                            'installed on this controller. Reinstall the firmware '
+                            'to add it.')
 
         if CameraSnapshotHandler.busy:
             raise HTTPError(429, 'Already getting a picture, try again')

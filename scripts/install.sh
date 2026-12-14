@@ -136,6 +136,15 @@ if [ $? -ne 0 ]; then
     REBOOT=true
 fi
 
+# ffmpeg for the Tapo camera still (bundled, Raspbian Stretch can't install it)
+FFMPEG_DIR=/usr/local/lib/onefinity-todd
+if [ -f bin/ffmpeg ] && ! cmp -s bin/ffmpeg $FFMPEG_DIR/ffmpeg; then
+    mkdir -p $FFMPEG_DIR
+    cp bin/ffmpeg $FFMPEG_DIR/ffmpeg.new
+    chmod 755 $FFMPEG_DIR/ffmpeg.new
+    mv $FFMPEG_DIR/ffmpeg.new $FFMPEG_DIR/ffmpeg
+fi
+
 # Install rc.local
 cp scripts/rc.local /etc/
 

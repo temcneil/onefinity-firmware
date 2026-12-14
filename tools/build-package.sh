@@ -11,7 +11,7 @@
 # Output: dist/onefinity-todd-<version>.tar.bz2, installed from the controller's
 # Admin page with "Upgrade via File".
 #
-# Needs: Node 16, npm, make, tar, bzip2, python3.
+# Needs: Node 16, npm, make, tar, bzip2, python3, curl.
 
 set -euo pipefail
 
@@ -82,6 +82,22 @@ cp -r build/http/. "$PKG/src/py/bbctrl/http/"
 
 # Keep script permissions as git has them.
 (cd scripts && find . -type f -perm -u+x -exec chmod 755 "$PKG/scripts/{}" \;)
+
+# Static ffmpeg for ARMv7 (GPL, John Van Sickle's build as published by the
+# ffmpeg-static project). Used by the Tapo camera still; Raspbian Stretch's
+# own ffmpeg packages are no longer installable.
+FFMPEG_URL=https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-linux-arm.gz
+FFMPEG_SHA256=40e86ce487aca96ac001e810bb29c65b6a7e2edfd7b12e159adfee4c0273a313
+FFMPEG_CACHE=build/cache/ffmpeg-linux-arm-b6.0.gz
+if [ ! -f "$FFMPEG_CACHE" ] || ! echo "$FFMPEG_SHA256  $FFMPEG_CACHE" | sha256sum -c --status; then
+    echo "== Downloading ffmpeg for the camera"
+    mkdir -p build/cache
+    curl -fsSL -o "$FFMPEG_CACHE" "$FFMPEG_URL"
+fi
+echo "$FFMPEG_SHA256  $FFMPEG_CACHE" | sha256sum -c
+mkdir -p "$PKG/bin"
+gunzip -c "$FFMPEG_CACHE" > "$PKG/bin/ffmpeg"
+chmod 755 "$PKG/bin/ffmpeg"
 
 for bin in src/avr/bbctrl-avr-firmware.hex src/bbserial/bbserial.ko src/py/camotics/gplan.so; do
     [ -f "$PKG/$bin" ] || { echo "Missing $bin from the upstream package" >&2; exit 1; }

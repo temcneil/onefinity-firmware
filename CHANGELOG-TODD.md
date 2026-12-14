@@ -1,5 +1,10 @@
 # Changelog (custom firmware)
 
+## 3.0.1
+- The Tapo camera still now works out of the box: the firmware brings its own ffmpeg (a static ARM
+  build, GPL, from the ffmpeg-static project), installed to /usr/local/lib/onefinity-todd. Raspbian
+  Stretch on the controller can no longer install ffmpeg itself. The package is about 20 MB bigger.
+
 ## 3.0.0
 New touchscreen screen, built for fat fingers and no scrolling. The controller starts on it; the
 classic Onefinity screen is still one tap away (Settings, Classic screen) and has a "Touch screen"
