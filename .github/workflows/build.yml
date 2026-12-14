@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 16
+
+      - name: Build package
+        run: tools/build-package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onefinity-firmware
+          path: |
+            dist/*.tar.bz2
+            dist/*.sha256
+
+      # Every new version pushed to main becomes a pre-release. The controller
+      # ignores pre-releases. Todd approves one by marking it as the latest
+      # release on GitHub, and only then can the controller install it.
+      - name: Create pre-release for a new version
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p 'require("./package.json").version')
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists. Bump the version in package.json to publish a new one."
+            exit 0
+          fi
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }' CHANGELOG-TODD.md > notes.md
+          gh release create "$TAG" dist/*.tar.bz2 dist/*.sha256 \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Firmware ${VERSION}" --notes-file notes.md
