@@ -966,37 +966,14 @@ class RotaryHandler(bbctrl.APIHandler):
             log.error('Unexpected error: {}'.format(e))
 
 
+# Onefinity's Remote Diagnostics (GET /api/remote-diagnostics?command=connect)
+# downloaded a shell script from a tinyurl link and ran it as root, with no
+# password, for anyone on the network. Removed in 3.1.1; the route now only
+# answers that it is gone.
 class RemoteDiagnosticsHandler(bbctrl.APIHandler):
-
     def get(self):
-        code = self.get_query_argument("code", "")
-        command = self.get_query_argument("command", "")
+        raise HTTPError(410, 'Remote Diagnostics was removed from this firmware')
 
-        log = self.get_log('RemoteDiagnostics')
-
-        if command == "disconnect":
-            subprocess.Popen(['killall', 'ngrok'])
-            self.write_json({'message': "Succesfully disconnected"})
-
-        if command == "connect":
-            try:
-                url = 'https://tinyurl.com/1f-remote?code={}'.format(code)
-                with urlopen(url) as response:
-                    body = response.read()
-
-                    os.makedirs("/tmp/ngrok", exist_ok=True)
-                    with open("/tmp/ngrok/1f-ngrok.sh", 'wb') as f:
-                        f.write(body)
-
-                subprocess.Popen(['/bin/bash', "/tmp/ngrok/1f-ngrok.sh"])
-                self.write_json({'success': True})
-            except Exception as e:
-                log.info("Failed: {}".format(str(e)))
-                self.write_json({
-                    'success': False,
-                    'code': e.code or None,
-                    'message': e.reason or "Unknown"
-                })
 
 # Base class for Web Socket connections
 class ClientConnection(object):

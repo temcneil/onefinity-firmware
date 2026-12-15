@@ -145,6 +145,12 @@ if [ -f bin/ffmpeg ] && ! cmp -s bin/ffmpeg $FFMPEG_DIR/ffmpeg; then
     mv $FFMPEG_DIR/ffmpeg.new $FFMPEG_DIR/ffmpeg
 fi
 
+# Remote Diagnostics was removed (3.1.1): stop any tunnel it started and
+# delete the downloaded script
+pkill -f /tmp/ngrok/1f-ngrok.sh 2>/dev/null
+killall ngrok 2>/dev/null
+rm -rf /tmp/ngrok
+
 # Install rc.local
 cp scripts/rc.local /etc/
 

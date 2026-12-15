@@ -1,5 +1,13 @@
 # Changelog (custom firmware)
 
+## 3.1.1
+Security fix.
+- Removed Onefinity's Remote Diagnostics. Its web address (/api/remote-diagnostics) needed no password,
+  and on request it downloaded a script from a tinyurl link and ran it as root, opening an ngrok tunnel.
+  Anyone on your network, or whoever controlled that link, could run anything on the controller. The
+  address now only answers "removed", the hidden Help button and its dialog are gone, and the installer
+  stops any tunnel it started and deletes the downloaded script.
+
 ## 3.1.0
 - Accent colour for the touchscreen screen: Lavender, Blue, Red, Orange or Dark yellow, the same choices
   as the phone and Windows apps. Settings, Appearance (the old "Time and screen" tile, which still has
