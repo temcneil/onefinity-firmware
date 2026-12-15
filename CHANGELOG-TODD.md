@@ -1,5 +1,20 @@
 # Changelog (custom firmware)
 
+## 3.4.0
+- Maintenance counters: machine motion hours (running, jogging, homing) and router hours (time running a
+  job, not paused). Both can be set by hand to match the machine, without upsetting task progress.
+- Starter maintenance tasks, each due after hours, days, or whichever comes first, all adjustable with
+  plus and minus buttons:
+  wipe rails and ball screws (10 motion h or 1 week), lubricate ball screws and rails (40 h or 1 month),
+  check couplers, bolts and cable chain (1 month), check router brushes (100 router h), clean the
+  controller fan (3 months). Add your own with + Add task.
+- Every task has its own Reminder on/off switch (on by default). Off stops the reminder but keeps counting.
+- When something is due, a Maintenance due badge shows in the top bar. Tap it for the list. Done resets the
+  task (with a confirm); Snooze hides it for 1 day, 3 days or 1 week without resetting it, then it comes back.
+- Settings tile is now History and maintenance, with Jobs and Maintenance tabs.
+- NAS backups now include the job history and maintenance data (history.json). Restoring brings back the
+  tasks, adds jobs the controller doesn't have, and never lowers the counters.
+
 ## 3.3.0
 - Job history: Settings, History and help. Every job and macro you run is logged with its file, start and
   end, run time (pauses not counted), the estimate and how it ended: Finished, Stopped, E-stop, or Power

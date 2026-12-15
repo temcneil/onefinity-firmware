@@ -4,6 +4,10 @@
     import { onMount, onDestroy } from "svelte";
     import { api, notice, state, isBusy, selectFile, formatDuration } from "$shop/controller";
     import { confirm, overlay } from "$shop/confirm";
+    import MaintenancePanel from "./MaintenancePanel.svelte";
+
+    const fromBadge = $overlay === "maintenance";
+    let tab: "jobs" | "maintenance" = fromBadge ? "maintenance" : "jobs";
 
     type Job = {
         id: number; file: string; kind: string; start: number; end: number | null;
@@ -96,11 +100,24 @@
 <div class="scrim">
     <div class="modal history">
         <div class="hstack">
-            <h2 class="grow">Job history</h2>
+            <h2>History and maintenance</h2>
+            <div class="seg tabs">
+                <button class:on={tab === "jobs"} on:click={() => (tab = "jobs")}>Jobs</button>
+                <button class:on={tab === "maintenance"} on:click={() => (tab = "maintenance")}>
+                    Maintenance{$state.maint_due ? ` · ${$state.maint_due} due` : ""}</button>
+            </div>
+            <div class="grow" />
             <button class="top" on:click={() => (location.href = "/#cheat-sheet")} disabled={isBusy($state)}>G-code cheat sheet</button>
-            <button class="top" on:click={clearAll} disabled={!total && filter === "all"}>Clear history</button>
-            <button class="top accent" on:click={() => overlay.set("settings")}>Close</button>
+            {#if tab === "jobs"}
+                <button class="top" on:click={clearAll} disabled={!total && filter === "all"}>Clear history</button>
+            {/if}
+            <button class="top accent" on:click={() => overlay.set(fromBadge ? "" : "settings")}>Close</button>
         </div>
+
+        {#if tab === "maintenance"}
+        <MaintenancePanel />
+        {:else}
+        <div class="jobs">
 
         <div class="totals">
             {#each [["This week", totals.week], ["This month", totals.month], ["All time", totals.all]] as [name, span]}
@@ -173,11 +190,15 @@
                 {/if}
             </div>
         </div>
+        </div>
+        {/if}
     </div>
 </div>
 
 <style>
-    .history { width: 1180px; height: 730px; max-width: 98vw; max-height: 96vh; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); grid-gap: 12px; overflow: hidden; }
+    .history { width: 1180px; height: 730px; max-width: 98vw; max-height: 96vh; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-gap: 12px; overflow: hidden; }
+    .jobs { display: grid; grid-template-rows: auto auto minmax(0, 1fr); grid-gap: 12px; min-height: 0; }
+    .tabs { width: 330px; margin-left: 18px; }
     .top { height: 48px; padding: 0 20px; font-size: 16px; }
     .totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 12px; }
     .tot { background: var(--well); border-radius: 12px; padding: 10px 16px; }

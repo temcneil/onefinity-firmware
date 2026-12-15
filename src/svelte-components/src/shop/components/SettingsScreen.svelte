@@ -27,7 +27,7 @@
         { title: "Network", sub: `${$ipAddress ? "IP " + $ipAddress + ", " : ""}Wi-Fi, hostname`, go: () => classic("#admin-network") },
         { title: "Firmware and backups", sub: "Updates, NAS backups, restore", go: () => (firmwareMenu = true) },
         { title: "Appearance", sub: "Accent colour, clock, rotation", go: null },
-        { title: "History and help", sub: "Job history, G-code cheat sheet", go: () => overlay.set("history") },
+        { title: "History and maintenance", sub: "Jobs, maintenance reminders, G-code help", go: () => overlay.set("history") },
         { title: "Classic screen", sub: "Onefinity's original interface", go: () => classic("#control") },
         { title: "Shut down", sub: "Reboot or power off, with confirm", go: () => showDialog("Shutdown", {}) }
     ];

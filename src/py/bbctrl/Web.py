@@ -698,6 +698,50 @@ class HistoryHandler(bbctrl.APIHandler):
         except Exception as e: raise HTTPError(503, '%s', str(e))
 
 
+def maint_call(fn, *args):
+    try: return fn(*args)
+    except bbctrl.MaintenanceError as e: raise HTTPError(400, '%s', str(e))
+    except HTTPError: raise
+    except Exception as e: raise HTTPError(500, '%s', 'Maintenance failed: %s' % e)
+
+
+class MaintenanceHandler(bbctrl.APIHandler):
+    """Counters, tasks and the recent log."""
+    def get(self):
+        self.write_json(maint_call(self.get_ctrl().maintenance.summary))
+
+
+class MaintenanceTaskHandler(bbctrl.APIHandler):
+    """PUT with no id adds a task; with an id it edits; DELETE removes."""
+    def put(self, task_id = None):
+        m = self.get_ctrl().maintenance
+        if task_id: maint_call(m.edit, task_id, self.json)
+        else: task_id = maint_call(m.add, self.json)
+        self.write_json({'id': int(task_id)})
+
+
+    def delete_ok(self, task_id = None):
+        if not task_id: raise HTTPError(400, 'Which task?')
+        maint_call(self.get_ctrl().maintenance.delete, task_id)
+
+
+class MaintenanceDoneHandler(bbctrl.APIHandler):
+    def put_ok(self, task_id):
+        maint_call(self.get_ctrl().maintenance.done, task_id)
+
+
+class MaintenanceSnoozeHandler(bbctrl.APIHandler):
+    def put_ok(self, task_id):
+        maint_call(self.get_ctrl().maintenance.snooze, task_id,
+                   self.json.get('days'))
+
+
+class MaintenanceCounterHandler(bbctrl.APIHandler):
+    def put_ok(self, name):
+        maint_call(self.get_ctrl().maintenance.set_counter, name,
+                   self.json.get('hours'))
+
+
 class PathHandler(bbctrl.APIHandler):
     @gen.coroutine
     def get(self, filename, dataType, *args):
@@ -1229,6 +1273,11 @@ class Web(tornado.web.Application):
             (r'/api/backup/list', BackupListHandler),
             (r'/api/backup/restore', BackupRestoreHandler),
             (r'/api/history', HistoryHandler),
+            (r'/api/maintenance', MaintenanceHandler),
+            (r'/api/maintenance/task(?:/(\d+))?', MaintenanceTaskHandler),
+            (r'/api/maintenance/task/(\d+)/done', MaintenanceDoneHandler),
+            (r'/api/maintenance/task/(\d+)/snooze', MaintenanceSnoozeHandler),
+            (r'/api/maintenance/counter/(motion|router)', MaintenanceCounterHandler),
             (r'/(.*)', StaticFileHandler,
              {'path': bbctrl.get_resource('http/'),
               'default_filename': 'index.html'}),

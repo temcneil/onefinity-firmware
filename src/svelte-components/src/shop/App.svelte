@@ -63,6 +63,9 @@
         <div class="brand">Onefinity</div>
         <div class="status {statusClass}">{$connected ? status : "OFFLINE"}</div>
         <button class="ghost ip" on:click={() => overlay.set("info")}>IP {$ipAddress || "–"} · Info</button>
+        {#if $state.maint_due > 0}
+            <button class="maint" on:click={() => overlay.set("maintenance")}>Maintenance due · {$state.maint_due}</button>
+        {/if}
         <div class="grow" />
         <button class="nav" on:click={() => overlay.set("console")}>MDI / Console</button>
         <button class="nav" on:click={() => overlay.set("settings")}>Settings</button>
@@ -93,7 +96,7 @@
     {#if $overlay === "files"}<FilesModal />{/if}
     {#if $overlay === "cameras"}<CamerasModal />{/if}
     {#if $overlay === "backups"}<BackupsModal />{/if}
-    {#if $overlay === "history"}<HistoryModal />{/if}
+    {#if $overlay === "history" || $overlay === "maintenance"}<HistoryModal />{/if}
 
     {#if !$connected}
         <div class="offline">Connecting to the controller…</div>
@@ -120,6 +123,7 @@
     .status.hold { color: var(--warn); }
     .status.estop { color: #ff8a80; }
     .ip { height: 44px; font-size: 15px; font-weight: 400; }
+    .maint { height: 44px; padding: 0 16px; font-size: 15px; background: var(--warn); color: #1c1a22; border-radius: 22px; }
     .nav { height: 52px; padding: 0 20px; font-size: 16px; }
     .main {
         display: grid;

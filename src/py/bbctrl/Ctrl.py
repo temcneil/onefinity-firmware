@@ -60,6 +60,7 @@ class Ctrl(object):
             if not args.demo: self.jog = bbctrl.Jog(self)
             self.pwr = bbctrl.Pwr(self)
             self.history = bbctrl.History(self)
+            self.maintenance = bbctrl.Maintenance(self)
 
             self.mach.connect()
 
@@ -116,3 +117,4 @@ class Ctrl(object):
         self.avr.close()
         self.mach.planner.close()
         if getattr(self, 'history', None) is not None: self.history.close()
+        if getattr(self, 'maintenance', None) is not None: self.maintenance.close()

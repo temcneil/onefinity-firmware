@@ -21,6 +21,9 @@ import tempfile
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
+from bbctrl.Maintenance import export_data as _export_history
+from bbctrl.Maintenance import import_data as _import_history
+
 SETTINGS_FILE = 'backup.json'
 PREFIX = 'onefinity-'
 GCODE_EXT = ('.nc', '.ngc', '.gcode', '.gc', '.tap', '.txt')
@@ -200,6 +203,12 @@ def make_zip(ctrl, data):
             z.writestr('shop.json', shop)
             digest.update(shop)
 
+        try: extra = _export_history(ctrl)
+        except Exception: extra = None
+        if extra is not None:
+            z.writestr('history.json', extra)
+            digest.update(extra)
+
         if data['include_gcode']:
             for name in _gcode_files(ctrl):
                 path = os.path.join(ctrl.get_upload(), name)
@@ -255,6 +264,14 @@ def restore_zip(ctrl, zip_path):
             with open(path + '.tmp', 'w') as f: json.dump(shop, f)
             os.chmod(path + '.tmp', 0o600)
             os.rename(path + '.tmp', path)
+
+        history_file = os.path.join(temp_dir, 'history.json')
+        if os.path.exists(history_file):
+            try:
+                with open(history_file, 'r') as f:
+                    _import_history(ctrl, json.load(f))
+            except Exception as e:
+                ctrl.log.get('Backup').warning('History not restored: %s' % e)
 
         return cfg, files
     finally:

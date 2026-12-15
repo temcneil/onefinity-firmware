@@ -62,6 +62,7 @@ from bbctrl.MonitorTemp import MonitorTemp
 import bbctrl.Cmd as Cmd
 import bbctrl.Backup as Backup
 from bbctrl.History import History
+from bbctrl.Maintenance import Maintenance, MaintenanceError
 import bbctrl.v4l2 as v4l2
 import bbctrl.Log as log
 import bbctrl.ObjGraph as ObjGraph
