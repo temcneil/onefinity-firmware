@@ -133,7 +133,7 @@
             ctx.strokeStyle = "rgba(168, 163, 179, 0.45)";
             ctx.stroke(rapids);
             ctx.lineWidth = big ? 1.4 : 1.2;
-            ctx.strokeStyle = "#cdb8ff";
+            ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#d0bcff";
             ctx.stroke(cuts);
         }
 
@@ -183,12 +183,14 @@
         } else {
             window.addEventListener("resize", schedule);
         }
+        window.addEventListener("shop-accent", schedule);
         schedule();
     });
 
     onDestroy(() => {
         observer?.disconnect();
         window.removeEventListener("resize", schedule);
+        window.removeEventListener("shop-accent", schedule);
         if (frame) cancelAnimationFrame(frame);
     });
 </script>

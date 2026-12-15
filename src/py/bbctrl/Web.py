@@ -465,7 +465,10 @@ SHOP_DEFAULTS = {
     'tapo_password': '',
     'tapo_stream': 'stream2',     # stream1 = full quality, stream2 = small
     'recent_mdi': [],
+    'accent': 'lavender',         # same keys as the phone and Windows apps
 }
+
+SHOP_ACCENTS = ('lavender', 'blue', 'red', 'orange', 'dark_yellow')
 
 
 def load_shop_settings(handler):
@@ -501,6 +504,7 @@ class ShopSettingsHandler(bbctrl.APIHandler):
                 if not isinstance(value, list): continue
                 value = [str(v)[:200] for v in value][:12]
             elif not isinstance(value, str): continue
+            if key == 'accent' and value not in SHOP_ACCENTS: continue
             settings[key] = value[:200] if isinstance(value, str) else value
 
         path = self.get_path('shop.json')

@@ -3,7 +3,8 @@
     import DialogHost from "$dialogs/DialogHost.svelte";
     import { connect, connected, state, displayState, refreshToolpath } from "./controller";
     import { overlay } from "./confirm";
-    import { loadShopSettings } from "./shopSettings";
+    import { loadShopSettings, shopSettings } from "./shopSettings";
+    import { applyAccent } from "./accent";
     import { ipAddress, refreshNetwork } from "./network";
     import EStopButton from "./components/EStopButton.svelte";
     import JobCard from "./components/JobCard.svelte";
@@ -45,6 +46,8 @@
             window.removeEventListener("resize", fit);
         };
     });
+
+    $: applyAccent($shopSettings.accent);
 
     $: refreshToolpath($state.selected || "", $state.selected_time || 0);
 

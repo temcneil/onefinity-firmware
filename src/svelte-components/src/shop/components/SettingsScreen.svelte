@@ -6,6 +6,8 @@
     import { ipAddress } from "$shop/network";
     import { isBusy, state, notice } from "$shop/controller";
     import EStopButton from "./EStopButton.svelte";
+    import { ACCENTS } from "$shop/accent";
+    import { shopSettings, saveShopSettings } from "$shop/shopSettings";
 
     function classic(hash: string) {
         if (isBusy($state)) {
@@ -24,13 +26,18 @@
         { title: "Cameras", sub: "Tapo address, default view", go: () => overlay.set("cameras") },
         { title: "Network", sub: `${$ipAddress ? "IP " + $ipAddress + ", " : ""}Wi-Fi, hostname`, go: () => classic("#admin-network") },
         { title: "Firmware", sub: "Check for updates, backup, restore", go: () => classic("#admin-general") },
-        { title: "Time and screen", sub: "Clock, rotation", go: null },
+        { title: "Appearance", sub: "Accent colour, clock, rotation", go: null },
         { title: "Help", sub: "G-code cheat sheet", go: () => classic("#cheat-sheet") },
         { title: "Classic screen", sub: "Onefinity's original interface", go: () => classic("#control") },
         { title: "Shut down", sub: "Reboot or power off, with confirm", go: () => showDialog("Shutdown", {}) }
     ];
 
     let timeMenu = false;
+
+    function pickAccent(key: string) {
+        shopSettings.update(s => ({ ...s, accent: key }));
+        saveShopSettings({ accent: key }).catch(e => notice.set(`Saving the colour failed: ${e.message}`));
+    }
 </script>
 
 <div class="screen">
@@ -52,10 +59,22 @@
 {#if timeMenu}
     <div class="scrim" on:click|self={() => (timeMenu = false)}>
         <div class="modal pick">
-            <h2>Time and screen</h2>
-            <button on:click={() => { timeMenu = false; showDialog("SetTime", {}); }}>Set date and time</button>
-            <button on:click={() => { timeMenu = false; showDialog("ScreenRotation", {}); }}>Rotate screen</button>
-            <button on:click={() => (timeMenu = false)}>Close</button>
+            <h2>Appearance</h2>
+            <div class="label">Accent colour (same choices as the phone and Windows apps)</div>
+            <div class="swatches">
+                {#each ACCENTS as a}
+                    <button class="swatch" class:on={$shopSettings.accent === a.key || (!$shopSettings.accent && a.key === "lavender")}
+                        style="border-color:{$shopSettings.accent === a.key ? a.color : 'transparent'}" on:click={() => pickAccent(a.key)}>
+                        <span class="dot" style="background:{a.color};color:{a.on}">{$shopSettings.accent === a.key ? "✓" : ""}</span>
+                        <span class="name">{a.label}</span>
+                    </button>
+                {/each}
+            </div>
+            <div class="grid2">
+                <button on:click={() => { timeMenu = false; showDialog("SetTime", {}); }}>Set date and time</button>
+                <button on:click={() => { timeMenu = false; showDialog("ScreenRotation", {}); }}>Rotate screen</button>
+            </div>
+            <button class="accent" on:click={() => (timeMenu = false)}>Done</button>
         </div>
     </div>
 {/if}
@@ -75,6 +94,13 @@
     }
     .t { font-size: 22px; font-weight: 600; }
     .s { font-size: 14px; color: var(--muted); margin-top: 6px; font-weight: 400; }
-    .pick { width: 440px; display: grid; grid-gap: 12px; }
+    .pick { width: 640px; display: grid; grid-gap: 14px; }
+    .swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-gap: 8px; }
+    .pick .swatch {
+        height: auto; padding: 10px 4px; border-radius: 14px; background: var(--well);
+        border: 2px solid transparent; display: flex; flex-direction: column; align-items: center;
+    }
+    .dot { width: 52px; height: 52px; border-radius: 26px; line-height: 52px; text-align: center; font-size: 24px; font-weight: 700; }
+    .name { margin-top: 8px; font-size: 14px; font-weight: 400; }
     .pick button { height: 56px; font-size: 17px; }
 </style>

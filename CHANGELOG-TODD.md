@@ -1,5 +1,11 @@
 # Changelog (custom firmware)
 
+## 3.1.0
+- Accent colour for the touchscreen screen: Lavender, Blue, Red, Orange or Dark yellow, the same choices
+  as the phone and Windows apps. Settings, Appearance (the old "Time and screen" tile, which still has
+  Set date and time and Rotate screen). It applies at once, also to the probe and other stock pop-ups,
+  and is kept on the controller.
+
 ## 3.0.1
 - The Tapo camera still now works out of the box: the firmware brings its own ffmpeg (a static ARM
   build, GPL, from the ffmpeg-static project), installed to /usr/local/lib/onefinity-todd. Raspbian

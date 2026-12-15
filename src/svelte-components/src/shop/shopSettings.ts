@@ -8,6 +8,7 @@ export type ShopSettings = {
     tapo_has_password: boolean;
     tapo_stream: "stream1" | "stream2";
     recent_mdi: string[];
+    accent: string;
 };
 
 export const shopSettings = writable<ShopSettings>({
@@ -16,7 +17,8 @@ export const shopSettings = writable<ShopSettings>({
     tapo_user: "",
     tapo_has_password: false,
     tapo_stream: "stream2",
-    recent_mdi: []
+    recent_mdi: [],
+    accent: "lavender"
 });
 
 export async function loadShopSettings() {
