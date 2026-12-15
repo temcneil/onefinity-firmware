@@ -6,6 +6,7 @@
     export let value = "";
     export let mode: "gcode" | "text" = "text";
     export let enterLabel = "Enter";
+    export let compact = false;
 
     const dispatch = createEventDispatcher();
     let shift = false;
@@ -53,7 +54,7 @@
     $: rows = mode === "gcode" ? gcodeRows : symbols ? symbolRows : textRows;
 </script>
 
-<div class="kb" class:gcode={mode === "gcode"}>
+<div class="kb" class:gcode={mode === "gcode"} class:compact>
     {#each rows as row}
         <div class="row" style="grid-template-columns: repeat({row.length}, minmax(0, 1fr))">
             {#each row as k}
@@ -89,6 +90,9 @@
         font-size: 19px; font-family: var(--mono); font-weight: 500;
     }
     .gcode button { height: 50px; }
+    .compact { grid-gap: 6px; }
+    .compact .row { grid-gap: 6px; }
+    .compact button { height: 44px; }
     .bottom button { font-family: inherit; font-size: 16px; }
     button.on { background: var(--border); }
 </style>

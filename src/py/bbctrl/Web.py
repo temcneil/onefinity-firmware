@@ -18,6 +18,7 @@ import iw_parse
 import io
 import zipfile
 import shutil
+import tempfile
 
 def call_get_output(cmd):
     p = subprocess.Popen(cmd, stdout = subprocess.PIPE)
@@ -596,6 +597,83 @@ class CameraSnapshotHandler(bbctrl.APIHandler):
         self.write(out)
 
 
+class BackupSettingsHandler(bbctrl.APIHandler):
+    """NAS backup settings and the last result. The password is never sent back."""
+
+    def get(self):
+        self.write_json(bbctrl.Backup.public(bbctrl.Backup.load(self.get_ctrl())))
+
+
+    def put_ok(self):
+        bbctrl.Backup.update_settings(self.get_ctrl(), self.json)
+
+
+def backup_error(e):
+    if isinstance(e, bbctrl.Backup.BackupError): return HTTPError(502, '%s', str(e))
+    return HTTPError(500, '%s', 'Backup failed: %s' % e)
+
+
+class BackupTestHandler(bbctrl.APIHandler):
+    @gen.coroutine
+    def put(self):
+        data = bbctrl.Backup.load(self.get_ctrl())
+        try: message = yield bbctrl.Backup.executor.submit(bbctrl.Backup.test, data)
+        except Exception as e: raise backup_error(e)
+        self.write_json({'message': message})
+
+
+class BackupRunHandler(bbctrl.APIHandler):
+    @gen.coroutine
+    def put(self):
+        ctrl = self.get_ctrl()
+        data = bbctrl.Backup.load(ctrl)
+        body, digest = bbctrl.Backup.make_zip(ctrl, data)
+        try:
+            name = yield bbctrl.Backup.executor.submit(
+                bbctrl.Backup.run, ctrl, data, body, digest)
+        except Exception as e:
+            bbctrl.Backup._record(ctrl, False, 'Backup failed: %s' % e)
+            raise backup_error(e)
+        bbctrl.Backup._record(ctrl, True, 'Saved as %s' % name, name, digest)
+        self.write_json({'name': name})
+
+
+class BackupListHandler(bbctrl.APIHandler):
+    @gen.coroutine
+    def get(self):
+        data = bbctrl.Backup.load(self.get_ctrl())
+        try: items = yield bbctrl.Backup.executor.submit(bbctrl.Backup.list_backups, data)
+        except Exception as e: raise backup_error(e)
+        self.write_json(items)
+
+
+class BackupRestoreHandler(bbctrl.APIHandler):
+    @gen.coroutine
+    def put(self):
+        ctrl = self.get_ctrl()
+        if not bbctrl.Backup.machine_idle(ctrl):
+            raise HTTPError(409, 'Stop the machine before restoring settings')
+
+        name = str(self.json.get('name', ''))
+        data = bbctrl.Backup.load(ctrl)
+        fd, path = tempfile.mkstemp(suffix = '.zip', dir = ctrl.get_path())
+        os.close(fd)
+        try:
+            try: yield bbctrl.Backup.executor.submit(bbctrl.Backup.fetch, data, name, path)
+            except Exception as e: raise backup_error(e)
+            try: cfg, files = bbctrl.Backup.restore_zip(ctrl, path)
+            except Exception as e: raise backup_error(e)
+        finally:
+            if os.path.exists(path): os.remove(path)
+
+        ctrl.config.save(cfg)
+        for f in files:
+            ctrl.preplanner.invalidate(f)
+            ctrl.state.add_file(f)
+        self.get_log('Backup').info('Restored settings from %s' % name)
+        self.write_json({'restored': name, 'files': len(files)})
+
+
 class PathHandler(bbctrl.APIHandler):
     @gen.coroutine
     def get(self, filename, dataType, *args):
@@ -1075,6 +1153,7 @@ class Web(tornado.web.Application):
         if not self.args.demo:
             self.get_ctrl()
             self.monitor = bbctrl.MonitorTemp(self)
+            self.auto_backup = bbctrl.Backup.AutoBackup(self.get_ctrl(), ioloop)
 
         handlers = [
             (r'/websocket', WSConnection),
@@ -1120,6 +1199,11 @@ class Web(tornado.web.Application):
             (r'/api/remote-diagnostics', RemoteDiagnosticsHandler),
             (r'/api/shop/settings', ShopSettingsHandler),
             (r'/api/camera/snapshot', CameraSnapshotHandler),
+            (r'/api/backup/settings', BackupSettingsHandler),
+            (r'/api/backup/test', BackupTestHandler),
+            (r'/api/backup/run', BackupRunHandler),
+            (r'/api/backup/list', BackupListHandler),
+            (r'/api/backup/restore', BackupRestoreHandler),
             (r'/(.*)', StaticFileHandler,
              {'path': bbctrl.get_resource('http/'),
               'default_filename': 'index.html'}),

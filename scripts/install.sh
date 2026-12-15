@@ -160,6 +160,14 @@ if [ $? -ne 0 ]; then
     pip3 install scripts/pathtools-0.1.2.tar.gz scripts/watchdog-v0.10.6.tar.gz
 fi
 
+# SMB library for NAS backups (3.2.0). Pure Python, shipped with the firmware
+# because Raspbian Stretch's package mirrors are gone. --no-deps: pysmb 1.2.8
+# only needs pyasn1.
+python3 -c "import pyasn1" 2>/dev/null ||
+    pip3 install --no-deps --no-index scripts/pyasn1-0.4.8.tar.gz
+python3 -c "import smb.SMBConnection" 2>/dev/null ||
+    pip3 install --no-deps --no-index scripts/pysmb-1.2.8.zip
+
 # Install bbctrl
 if $UPDATE_PY; then
     rm -rf /usr/local/lib/python*/dist-packages/bbctrl-*

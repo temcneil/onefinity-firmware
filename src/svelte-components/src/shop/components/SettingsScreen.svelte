@@ -25,7 +25,7 @@
         { title: "Macros", sub: "Edit the main-screen buttons", go: () => classic("#macros") },
         { title: "Cameras", sub: "Tapo address, default view", go: () => overlay.set("cameras") },
         { title: "Network", sub: `${$ipAddress ? "IP " + $ipAddress + ", " : ""}Wi-Fi, hostname`, go: () => classic("#admin-network") },
-        { title: "Firmware", sub: "Check for updates, backup, restore", go: () => classic("#admin-general") },
+        { title: "Firmware and backups", sub: "Updates, NAS backups, restore", go: () => (firmwareMenu = true) },
         { title: "Appearance", sub: "Accent colour, clock, rotation", go: null },
         { title: "Help", sub: "G-code cheat sheet", go: () => classic("#cheat-sheet") },
         { title: "Classic screen", sub: "Onefinity's original interface", go: () => classic("#control") },
@@ -33,6 +33,7 @@
     ];
 
     let timeMenu = false;
+    let firmwareMenu = false;
 
     function pickAccent(key: string) {
         shopSettings.update(s => ({ ...s, accent: key }));
@@ -55,6 +56,17 @@
         {/each}
     </div>
 </div>
+
+{#if firmwareMenu}
+    <div class="scrim" on:click|self={() => (firmwareMenu = false)}>
+        <div class="modal pick">
+            <h2>Firmware and backups</h2>
+            <button on:click={() => { firmwareMenu = false; overlay.set("backups"); }}>NAS backups</button>
+            <button on:click={() => { firmwareMenu = false; classic("#admin-general"); }}>Firmware updates, backup to a file (classic page)</button>
+            <button on:click={() => (firmwareMenu = false)}>Close</button>
+        </div>
+    </div>
+{/if}
 
 {#if timeMenu}
     <div class="scrim" on:click|self={() => (timeMenu = false)}>

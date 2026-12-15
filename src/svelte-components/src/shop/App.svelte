@@ -19,6 +19,7 @@
     import InfoModal from "./components/InfoModal.svelte";
     import FilesModal from "./components/FilesModal.svelte";
     import CamerasModal from "./components/CamerasModal.svelte";
+    import BackupsModal from "./components/BackupsModal.svelte";
     import ConfirmModal from "./components/ConfirmModal.svelte";
 
     // Designed at 1366x768; larger screens (1920x1080) scale up evenly.
@@ -82,7 +83,7 @@
 
     <MacroRow />
 
-    {#if $overlay === "settings" || $overlay === "cameras"}<SettingsScreen />{/if}
+    {#if $overlay === "settings" || $overlay === "cameras" || $overlay === "backups"}<SettingsScreen />{/if}
     {#if $overlay === "view"}
         <div class="fullview"><ViewPanel big /></div>
     {/if}
@@ -90,6 +91,7 @@
     {#if $overlay === "info"}<InfoModal />{/if}
     {#if $overlay === "files"}<FilesModal />{/if}
     {#if $overlay === "cameras"}<CamerasModal />{/if}
+    {#if $overlay === "backups"}<BackupsModal />{/if}
 
     {#if !$connected}
         <div class="offline">Connecting to the controller…</div>

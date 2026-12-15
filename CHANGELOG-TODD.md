@@ -1,5 +1,16 @@
 # Changelog (custom firmware)
 
+## 3.2.0
+- NAS backups: Settings, Firmware and backups, NAS backups. Enter the NAS address, share, folder, user and
+  password on the on-screen keyboard, then Save and test. Back up now saves a zip
+  (onefinity-YYYYMMDD-HHMM.zip) with all settings and macros, the touchscreen settings (without the camera
+  password) and, if chosen, the G-code files. The newest 30 are kept.
+- Daily automatic backup (on by default) when something changed, never during a job.
+- Restore any backup from the list, with a confirm. It works like the classic Restore, so classic file
+  backups and NAS backups are the same format.
+- Uses pysmb 1.2.8 (pure Python, shipped in the firmware) over SMB2, which Synology, QNAP, Windows shares
+  and Samba all accept. Settings live in /var/lib/bbctrl/backup.json, readable only by root.
+
 ## 3.1.1
 Security fix.
 - Removed Onefinity's Remote Diagnostics. Its web address (/api/remote-diagnostics) needed no password,
