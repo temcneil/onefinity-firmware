@@ -674,6 +674,30 @@ class BackupRestoreHandler(bbctrl.APIHandler):
         self.write_json({'restored': name, 'files': len(files)})
 
 
+class HistoryHandler(bbctrl.APIHandler):
+    """Job history, newest first, a page at a time, with totals."""
+
+    def get(self):
+        history = self.get_ctrl().history
+        which = self.get_query_argument('filter', 'all')
+        kind = self.get_query_argument('kind', None)
+        try:
+            limit = max(1, min(100, int(self.get_query_argument('limit', '7'))))
+            offset = max(0, int(self.get_query_argument('offset', '0')))
+        except ValueError: raise HTTPError(400, 'Bad page')
+
+        try:
+            out = history.list(which, limit, offset, kind)
+            out['totals'] = history.totals()
+        except Exception as e: raise HTTPError(503, '%s', str(e))
+        self.write_json(out)
+
+
+    def delete_ok(self):
+        try: self.get_ctrl().history.clear()
+        except Exception as e: raise HTTPError(503, '%s', str(e))
+
+
 class PathHandler(bbctrl.APIHandler):
     @gen.coroutine
     def get(self, filename, dataType, *args):
@@ -1204,6 +1228,7 @@ class Web(tornado.web.Application):
             (r'/api/backup/run', BackupRunHandler),
             (r'/api/backup/list', BackupListHandler),
             (r'/api/backup/restore', BackupRestoreHandler),
+            (r'/api/history', HistoryHandler),
             (r'/(.*)', StaticFileHandler,
              {'path': bbctrl.get_resource('http/'),
               'default_filename': 'index.html'}),

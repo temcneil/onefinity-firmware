@@ -59,6 +59,7 @@ class Ctrl(object):
             self.preplanner = bbctrl.Preplanner(self)
             if not args.demo: self.jog = bbctrl.Jog(self)
             self.pwr = bbctrl.Pwr(self)
+            self.history = bbctrl.History(self)
 
             self.mach.connect()
 
@@ -114,3 +115,4 @@ class Ctrl(object):
         self.ioloop.close()
         self.avr.close()
         self.mach.planner.close()
+        if getattr(self, 'history', None) is not None: self.history.close()

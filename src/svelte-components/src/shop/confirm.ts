@@ -18,5 +18,5 @@ export function confirm(title: string, message = "", ok = "OK", danger = false):
     });
 }
 
-export type Overlay = "" | "console" | "settings" | "info" | "files" | "cameras" | "backups" | "view";
+export type Overlay = "" | "console" | "settings" | "info" | "files" | "cameras" | "backups" | "history" | "view";
 export const overlay = writable<Overlay>("");

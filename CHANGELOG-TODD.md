@@ -1,5 +1,15 @@
 # Changelog (custom firmware)
 
+## 3.3.0
+- Job history: Settings, History and help. Every job and macro you run is logged with its file, start and
+  end, run time (pauses not counted), the estimate and how it ended: Finished, Stopped, E-stop, or Power
+  lost if the controller went off in the middle of it.
+- Totals for this week, this month and all time, with cutting time.
+- Filters for all jobs, finished, stopped and macros. The list goes a page at a time (no scrolling).
+  Tap a job for its details and Load again.
+- The G-code cheat sheet moved into the same screen, and Clear history (with a confirm) is there too.
+- Stored in /var/lib/bbctrl/history.db (SQLite, built into Python, nothing extra installed).
+
 ## 3.2.0
 - NAS backups: Settings, Firmware and backups, NAS backups. Enter the NAS address, share, folder, user and
   password on the on-screen keyboard, then Save and test. Back up now saves a zip

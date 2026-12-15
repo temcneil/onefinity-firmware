@@ -61,6 +61,7 @@ from bbctrl.IOLoop import IOLoop
 from bbctrl.MonitorTemp import MonitorTemp
 import bbctrl.Cmd as Cmd
 import bbctrl.Backup as Backup
+from bbctrl.History import History
 import bbctrl.v4l2 as v4l2
 import bbctrl.Log as log
 import bbctrl.ObjGraph as ObjGraph
