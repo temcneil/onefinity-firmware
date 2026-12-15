@@ -1,5 +1,10 @@
 # Changelog (custom firmware)
 
+## 3.6.1
+- Removed the Shuttle jog mode from the touchscreen screen. Jogging is by step buttons only (0.1, 1, 10,
+  100 mm); fast moves are done with the game controller. The /api/jog endpoint the phone and Windows apps
+  use is unchanged.
+
 ## 3.6.0
 - Clean shutdown. Shut down now halts the controller instead of asking it to power off. The Raspberry Pi
   can't switch its own power off, and that request ended in a frightening "Kernel panic - Attempted to kill

@@ -118,15 +118,6 @@ export function jogStep(axis: string, amount: number) {
     send(`M70\nG91 ${units}\nG0 ${axis.toUpperCase()}${fmt(amount)}\nM72\n`);
 }
 
-/** Continuous jog: each axis as a fraction of its max velocity, -1..1. All zero stops. */
-export function jogVelocity(v: Record<string, number>) {
-    const data: Record<string, number> = { ts: Date.now() };
-    for (const axis of "xyz") {
-        data[axis] = Math.max(-1, Math.min(1, v[axis] || 0));
-    }
-    return api("PUT", "jog", data).catch(() => { /* next tick retries */ });
-}
-
 export function gotoOrigin(axes: "xy" | "z") {
     send(axes === "xy" ? "G90\nG0 X0 Y0\n" : "G90\nG0 Z0\n");
 }
@@ -270,13 +261,6 @@ export function isIdle(s: Record<string, any>) {
 export function isBusy(s: Record<string, any>) {
     return s.xx === "RUNNING" || s.xx === "HOLDING" || s.xx === "STOPPING" ||
         (s.cycle && s.cycle !== "idle");
-}
-
-/** Shuttle speed in mm/s turned into the fraction of the axis' max velocity /api/jog wants. */
-export function jogFraction(axis: string, mmPerSec: number) {
-    const mPerMin = Number(motorConfig(axis)?.["max-velocity"]) || 6;
-    const vmax = mPerMin * 1000 / 60;
-    return Math.max(-1, Math.min(1, mmPerSec / vmax));
 }
 
 // ------------------------------------------------------------------ toolpath
