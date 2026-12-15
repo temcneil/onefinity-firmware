@@ -1,0 +1,85 @@
+#!/usr/bin/python3 -I
+# Run by systemd-shutdown at the very end of a halt or power-off, with the
+# disks already read-only. Stops the text console drawing on the screen and
+# paints "Safe to turn off the power" straight into the framebuffer, so the
+# last thing on the screen is a clear message instead of kernel text.
+# Installed to /lib/systemd/system-shutdown/ by Todd's firmware.
+import fcntl, glob, os, struct, sys, zlib
+
+DATA = os.environ.get('HALT_SCREEN_DATA', '/usr/local/lib/onefinity-todd/halt-screen')
+FB = os.environ.get('HALT_SCREEN_FB', '/dev/fb0')
+SYS = os.environ.get('HALT_SCREEN_SYS', '/sys')
+FBIOGET_VSCREENINFO = 0x4600
+
+
+def write(path, value):
+    try:
+        with open(path, 'w') as f: f.write(value)
+    except Exception: pass
+
+
+def screen_info():
+    """xres, yres, bpp, red offset, line length in bytes."""
+    if 'HALT_SCREEN_INFO' in os.environ:   # testing
+        return tuple(int(v) for v in os.environ['HALT_SCREEN_INFO'].split(','))
+    with open(FB, 'rb') as f:
+        buf = fcntl.ioctl(f.fileno(), FBIOGET_VSCREENINFO, bytes(160))
+    v = struct.unpack('20I', buf[:80])
+    xres, yres, bpp, red_offset = v[0], v[1], v[6], v[8]
+    try:
+        with open(SYS + '/class/graphics/fb0/stride') as f: stride = int(f.read())
+    except Exception: stride = xres * bpp // 8
+    return xres, yres, bpp, red_offset, stride
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] not in ('halt', 'poweroff'): return
+
+    xres, yres, bpp, red, stride = screen_info()
+    if bpp == 32: fmt = 'bgrx32' if red == 16 else 'rgbx32'
+    elif bpp == 16: fmt = 'rgb565' if red == 11 else 'bgr565'
+    else: return
+
+    with open(DATA + '/panel.size') as f:
+        pw, ph, r, g, b = (int(x) for x in f.read().split())
+    with open('%s/panel-%s.z' % (DATA, fmt), 'rb') as f: panel = zlib.decompress(f.read())
+
+    bpx = bpp // 8
+    if fmt == 'bgrx32': bg = bytes((b, g, r, 0))
+    elif fmt == 'rgbx32': bg = bytes((r, g, b, 0))
+    else:
+        v = ((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3)) if fmt == 'rgb565' \
+            else ((b >> 3) << 11 | (g >> 2) << 5 | (r >> 3))
+        bg = bytes((v & 0xff, v >> 8))
+
+    # Centre the panel, cropping it if the screen is smaller
+    cw, ch = min(pw, xres), min(ph, yres)
+    left, top = (xres - cw) // 2, (yres - ch) // 2
+    px0, py0 = (pw - cw) // 2, (ph - ch) // 2
+    pad = stride - xres * bpx
+    blank = bg * xres + bytes(pad)
+    lpad, rpad = bg * left, bg * (xres - left - cw) + bytes(pad)
+
+    out = bytearray()
+    for y in range(yres):
+        py = y - top
+        if 0 <= py < ch:
+            start = ((py0 + py) * pw + px0) * bpx
+            out += lpad + panel[start:start + cw * bpx] + rpad
+        else: out += blank
+
+    # Stop the text console (and its cursor) from drawing over the picture
+    write(SYS + '/class/graphics/fbcon/cursor_blink', '0')
+    for vt in glob.glob(SYS + '/class/vtconsole/vtcon*'):
+        try:
+            with open(vt + '/name') as f: name = f.read()
+        except Exception: continue
+        if 'frame buffer' in name: write(vt + '/bind', '0')
+
+    with open(FB, 'r+b' if os.path.exists(FB) else 'wb') as f:
+        f.seek(0)
+        f.write(out)
+
+
+try: main()
+except Exception as e: sys.stderr.write('halt screen: %s\n' % e)

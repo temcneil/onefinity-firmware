@@ -1,5 +1,16 @@
 # Changelog (custom firmware)
 
+## 3.6.0
+- Clean shutdown. Shut down now halts the controller instead of asking it to power off. The Raspberry Pi
+  can't switch its own power off, and that request ended in a frightening "Kernel panic - Attempted to kill
+  init" on the screen. It was harmless, but it looked broken.
+- When the shutdown is finished, the screen shows "Safe to turn off the power" (drawn by
+  /lib/systemd/system-shutdown/onefinity-todd-screen), with no kernel text over it. The "Booting..." splash
+  no longer shows while shutting down. Restart is unchanged.
+- The touchscreen's Shut down tile has its own pop-up (Shut down, Restart, Cancel) and then a full-screen
+  "Shutting down... don't turn off the power yet" until the controller is down.
+- The classic screen's Shutdown button gets the same clean halt and final screen.
+
 ## 3.5.0
 - Router relay: Settings, Tool, Set up router relay (with a confirm) picks Onefinity's own "Router (Makita,
   etc)" tool with tool enable on I/O pin 15 (lo-hi). Wire pin 15 (+) and pin 25 (ground) to a relay such as

@@ -151,6 +151,18 @@ pkill -f /tmp/ngrok/1f-ngrok.sh 2>/dev/null
 killall ngrok 2>/dev/null
 rm -rf /tmp/ngrok
 
+# Clean shutdown screen (3.6.0): Shut down now halts instead of powering off
+# (the Pi can't cut its own power, which ended in a kernel panic on screen),
+# and at the very end a "Safe to turn off the power" picture is drawn on the
+# screen. The Booting... splash is no longer shown while shutting down.
+HALT_DIR=/usr/local/lib/onefinity-todd/halt-screen
+mkdir -p $HALT_DIR
+cp scripts/halt-screen/panel.size scripts/halt-screen/panel-*.z $HALT_DIR/
+mkdir -p /lib/systemd/system-shutdown
+cp scripts/halt-screen/onefinity-todd-screen /lib/systemd/system-shutdown/
+chmod 755 /lib/systemd/system-shutdown/onefinity-todd-screen
+systemctl mask plymouth-halt.service plymouth-poweroff.service >/dev/null 2>&1
+
 # Install rc.local
 cp scripts/rc.local /etc/
 

@@ -60,7 +60,12 @@ class RebootHandler(bbctrl.APIHandler):
         
 class ShutdownHandler(bbctrl.APIHandler):
     def put_ok(self):
-        subprocess.Popen(['shutdown','-h','now'])
+        # Halt rather than power off: the Pi can't switch its own power off,
+        # and a power-off request ends in a kernel panic on the screen. After
+        # the halt, /lib/systemd/system-shutdown/onefinity-todd-screen shows
+        # "Safe to turn off the power".
+        self.get_ctrl().lcd.goodbye('Shutting down...')
+        subprocess.Popen(['shutdown', '-H', 'now'])
 
 
 class LogHandler(bbctrl.RequestHandler):

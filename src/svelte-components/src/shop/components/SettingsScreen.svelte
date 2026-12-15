@@ -4,7 +4,7 @@
     import { overlay } from "$shop/confirm";
     import { showDialog } from "$dialogs/DialogHost.svelte";
     import { ipAddress } from "$shop/network";
-    import { isBusy, state, notice, config, routerRelay, setRouterRelay } from "$shop/controller";
+    import { isBusy, state, notice, config, routerRelay, setRouterRelay, api } from "$shop/controller";
     import { confirm } from "$shop/confirm";
     import EStopButton from "./EStopButton.svelte";
     import { ACCENTS } from "$shop/accent";
@@ -30,12 +30,23 @@
         { title: "Appearance", sub: "Accent colour, clock, rotation", go: null },
         { title: "History and maintenance", sub: "Jobs, maintenance reminders, G-code help", go: () => overlay.set("history") },
         { title: "Classic screen", sub: "Onefinity's original interface", go: () => classic("#control") },
-        { title: "Shut down", sub: "Reboot or power off, with confirm", go: () => showDialog("Shutdown", {}) }
+        { title: "Shut down", sub: "Shut down or restart, with confirm", go: () => (powerMenu = true) }
     ];
 
     let timeMenu = false;
     let firmwareMenu = false;
     let toolMenu = false;
+    let powerMenu = false;
+    let goingDown: "" | "shutdown" | "reboot" = "";
+
+    async function power(kind: "shutdown" | "reboot") {
+        if (isBusy($state)) { notice.set("Stop the machine first"); return; }
+        powerMenu = false;
+        try {
+            await api("PUT", kind);
+            goingDown = kind;
+        } catch (e) { notice.set(e.message); }
+    }
 
     async function relay(enable: boolean) {
         if (isBusy($state)) { notice.set("Settings can't be changed while the machine is running"); return; }
@@ -79,6 +90,29 @@
             <button on:click={() => { firmwareMenu = false; overlay.set("backups"); }}>NAS backups</button>
             <button on:click={() => { firmwareMenu = false; classic("#admin-general"); }}>Firmware updates, backup to a file (classic page)</button>
             <button on:click={() => (firmwareMenu = false)}>Close</button>
+        </div>
+    </div>
+{/if}
+
+{#if powerMenu}
+    <div class="scrim" on:click|self={() => (powerMenu = false)}>
+        <div class="modal pick">
+            <h2>Shut down the controller?</h2>
+            <div class="label">Shut down stops the controller safely. Wait until the screen says "Safe to turn off the power" before you switch it off.</div>
+            <button class="danger" on:click={() => power("shutdown")}>Shut down</button>
+            <button on:click={() => power("reboot")}>Restart</button>
+            <button on:click={() => (powerMenu = false)}>Cancel</button>
+        </div>
+    </div>
+{/if}
+
+{#if goingDown}
+    <div class="goingdown">
+        <div class="gd-title">{goingDown === "shutdown" ? "Shutting down…" : "Restarting…"}</div>
+        <div class="gd-sub">
+            {goingDown === "shutdown"
+                ? "Don't turn off the power yet. In about half a minute the screen will say it is safe to turn off the power."
+                : "The controller will be back in about a minute."}
         </div>
     </div>
 {/if}
@@ -132,6 +166,12 @@
         background: var(--bg); padding: 10px 12px 18px;
         display: grid; grid-template-rows: 56px 1fr; grid-gap: 16px;
     }
+    .goingdown {
+        position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; background: #1c1b22;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px;
+    }
+    .gd-title { font-size: 48px; font-weight: 600; color: #fff; margin-bottom: 18px; }
+    .gd-sub { font-size: 24px; color: #c8c6d2; max-width: 820px; line-height: 1.4; }
     .back { height: 52px; padding: 0 22px; font-size: 16px; }
     .title { font-size: 22px; font-weight: 600; }
     .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); grid-gap: 14px; }
