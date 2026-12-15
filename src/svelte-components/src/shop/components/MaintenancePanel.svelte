@@ -4,7 +4,7 @@
     // Everything is tap-only (steppers instead of typing), except a new task's name.
     import { onMount, onDestroy } from "svelte";
     import Keyboard from "./Keyboard.svelte";
-    import { api, notice } from "$shop/controller";
+    import { api, notice, config, routerRelay } from "$shop/controller";
     import { confirm } from "$shop/confirm";
 
     type Task = {
@@ -166,7 +166,7 @@
                 <div class="label">Tap to set</div>
             </button>
             <button class="ctr" on:click={() => openCounter("router")}>
-                <div class="label">Router (running jobs)</div>
+                <div class="label">{routerRelay($config) ? "Router on (relay)" : "Router (running jobs)"}</div>
                 <div class="num">{fmtH(counters.router)} <span class="unit">h</span></div>
                 <div class="label">Tap to set</div>
             </button>

@@ -2,8 +2,8 @@
 #                                                                              #
 #     Maintenance counters and reminders for Todd's Onefinity firmware.        #
 #                                                                              #
-#     Counts motion hours (running or jogging) and router hours (running a     #
-#     job, not paused), and keeps a list of maintenance tasks, each due        #
+#     Counts motion hours (running or jogging) and router hours (router on    #
+#     with a relay, otherwise running a job, not paused), and keeps a list of maintenance tasks, each due        #
 #     after a number of hours, a number of days, or whichever comes first.     #
 #     A due task sets the state variable maint_due, which the touchscreen      #
 #     shows as a badge. Done resets a task; Snooze hides it for a while        #
@@ -148,8 +148,7 @@ class Maintenance(object):
             state = self.ctrl.state
             xx = state.get('xx', '')
             if xx in ('RUNNING', 'JOGGING', 'HOMING'): self.values['motion'] += dt
-            if xx == 'RUNNING' and state.get('cycle', 'idle') == 'running':
-                self.values['router'] += dt
+            if self._router_on(state, xx): self.values['router'] += dt
 
             if now - self.last_save >= SAVE_EVERY:
                 self._save()
@@ -159,6 +158,18 @@ class Maintenance(object):
 
         if self.db is not None:
             self.timer = self.ctrl.ioloop.call_later(TICK, self._tick)
+
+
+    def _router_on(self, state, xx):
+        # With a router relay (tool enable on pin 15) the controller knows
+        # when the router is on. Without one, count time running a job.
+        config = self.ctrl.config
+        relay = (config.get('tool-type') == 'PWM Spindle' and
+                 config.get('tool-enable-mode', 'disabled') != 'disabled')
+        if relay:
+            try: return xx != 'ESTOPPED' and float(state.get('s', 0) or 0) > 0
+            except (TypeError, ValueError): return False
+        return xx == 'RUNNING' and state.get('cycle', 'idle') == 'running'
 
 
     def _save(self):

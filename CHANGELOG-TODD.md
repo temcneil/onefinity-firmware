@@ -1,5 +1,14 @@
 # Changelog (custom firmware)
 
+## 3.5.0
+- Router relay: Settings, Tool, Set up router relay (with a confirm) picks Onefinity's own "Router (Makita,
+  etc)" tool with tool enable on I/O pin 15 (lo-hi). Wire pin 15 (+) and pin 25 (ground) to a relay such as
+  the Digital Loggers IoT Relay and leave the router's own switch on. M3 S... turns it on; M5, Stop, E-stop
+  and the end of a job turn it off. The same pop-up can turn relay control off again.
+- Router button under Probe on the main screen, shown only with the relay set up. Turning on asks first;
+  turning off is immediate. It is greyed out during a job (use Pause or Stop).
+- The maintenance router-hours counter now counts real router-on time when the relay is set up.
+
 ## 3.4.0
 - Maintenance counters: machine motion hours (running, jogging, homing) and router hours (time running a
   job, not paused). Both can be set by hand to match the machine, without upsetting task progress.

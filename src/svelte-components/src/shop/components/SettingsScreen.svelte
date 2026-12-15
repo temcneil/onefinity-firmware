@@ -4,7 +4,8 @@
     import { overlay } from "$shop/confirm";
     import { showDialog } from "$dialogs/DialogHost.svelte";
     import { ipAddress } from "$shop/network";
-    import { isBusy, state, notice } from "$shop/controller";
+    import { isBusy, state, notice, config, routerRelay, setRouterRelay } from "$shop/controller";
+    import { confirm } from "$shop/confirm";
     import EStopButton from "./EStopButton.svelte";
     import { ACCENTS } from "$shop/accent";
     import { shopSettings, saveShopSettings } from "$shop/shopSettings";
@@ -20,7 +21,7 @@
     $: tiles = [
         { title: "General", sub: "Units, probe, safety prompts", go: () => classic("#settings") },
         { title: "Motors", sub: "Motor 0 to 3, limits, homing", go: () => classic("#motor:0") },
-        { title: "Tool", sub: "Spindle or router, VFD", go: () => classic("#tool") },
+        { title: "Tool", sub: routerRelay($config) ? "Router relay on pin 15" : "Router relay, spindle, VFD", go: () => (toolMenu = true) },
         { title: "I/O", sub: "Inputs, outputs, e-stop pin", go: () => classic("#io") },
         { title: "Macros", sub: "Edit the main-screen buttons", go: () => classic("#macros") },
         { title: "Cameras", sub: "Tapo address, default view", go: () => overlay.set("cameras") },
@@ -34,6 +35,20 @@
 
     let timeMenu = false;
     let firmwareMenu = false;
+    let toolMenu = false;
+
+    async function relay(enable: boolean) {
+        if (isBusy($state)) { notice.set("Settings can't be changed while the machine is running"); return; }
+        const ok = enable
+            ? await confirm("Use a router relay?", "Sets the tool to Router (Makita, etc) with tool enable on pin 15 (lo-hi). M3 then turns the router on and M5, Stop, E-stop or the end of a job turn it off.", "Set up")
+            : await confirm("Stop using the router relay?", "Sets the tool back to Disabled. M3 and M5 will do nothing and the router button goes away.", "Turn off");
+        if (!ok) return;
+        try {
+            await setRouterRelay(enable);
+            notice.set(enable ? "Router relay set up" : "Router relay control turned off");
+            toolMenu = false;
+        } catch (e) { notice.set(`Saving failed: ${e.message}`); }
+    }
 
     function pickAccent(key: string) {
         shopSettings.update(s => ({ ...s, accent: key }));
@@ -64,6 +79,26 @@
             <button on:click={() => { firmwareMenu = false; overlay.set("backups"); }}>NAS backups</button>
             <button on:click={() => { firmwareMenu = false; classic("#admin-general"); }}>Firmware updates, backup to a file (classic page)</button>
             <button on:click={() => (firmwareMenu = false)}>Close</button>
+        </div>
+    </div>
+{/if}
+
+{#if toolMenu}
+    <div class="scrim" on:click|self={() => (toolMenu = false)}>
+        <div class="modal pick">
+            <h2>Tool</h2>
+            <div class="label">
+                {routerRelay($config)
+                    ? "Router relay control is on: pin 15 (tool enable) switches the relay. M3 turns the router on; M5, Stop, E-stop and the end of a job turn it off."
+                    : "The router is switched by hand. A relay on the I/O port's pin 15 lets G-code (M3 and M5) and the Router button turn it on and off."}
+            </div>
+            {#if routerRelay($config)}
+                <button on:click={() => relay(false)}>Stop using the router relay</button>
+            {:else}
+                <button class="accent" on:click={() => relay(true)}>Set up router relay</button>
+            {/if}
+            <button on:click={() => { toolMenu = false; classic("#tool"); }}>All tool settings (classic page)</button>
+            <button on:click={() => (toolMenu = false)}>Close</button>
         </div>
     </div>
 {/if}

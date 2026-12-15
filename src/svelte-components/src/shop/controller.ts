@@ -71,6 +71,43 @@ export function send(gcode: string) {
     sock.send(gcode);
 }
 
+// ------------------------------------------------------------------ router relay
+
+/** True when the tool is set up to switch a router relay from pin 15 (tool enable). */
+export function routerRelay(cfg: Record<string, any>) {
+    const tool = cfg?.tool || {};
+    return tool["tool-type"] === "PWM Spindle" && !!tool["tool-enable-mode"] && tool["tool-enable-mode"] !== "disabled";
+}
+
+/** Router is on when the controller reports a spindle speed above zero. */
+export function routerIsOn(s: Record<string, any>) {
+    return Number(s.s || 0) > 0;
+}
+
+export function routerOn(cfg: Record<string, any>) {
+    const max = Number(cfg?.tool?.["max-spin"]) || 255;
+    send(`M3 S${max}`);
+}
+
+export function routerOff() { send("M5"); }
+
+/** Settings that turn on relay control: Onefinity's own "Router (Makita, etc)" tool, enable lo-hi. */
+export async function setRouterRelay(enable: boolean) {
+    const cfg = await loadConfig();
+    cfg.tool = cfg.tool || {};
+    if (enable) {
+        Object.assign(cfg.tool, {
+            "selected-tool": "router", "tool-type": "PWM Spindle", "tool-enable-mode": "lo-hi",
+            "tool-direction-mode": "disabled", "tool-reversed": false, "min-spin": 0, "max-spin": 255
+        });
+        cfg["pwm-spindle"] = Object.assign(cfg["pwm-spindle"] || {}, { "dynamic-power": false, "rapid-auto-off": false });
+    } else {
+        Object.assign(cfg.tool, { "selected-tool": "disabled", "tool-type": "Disabled", "tool-enable-mode": "disabled" });
+    }
+    await api("PUT", "config/save", cfg);
+    return loadConfig();
+}
+
 export function fmt(value: number, digits = 4) {
     return String(Number(value.toFixed(digits)));
 }
