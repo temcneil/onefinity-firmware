@@ -1,5 +1,16 @@
 # Changelog (custom firmware)
 
+## 3.7.0
+- Touch file loading: Load file has a From USB stick browser with big rows. Open the stick and its folders,
+  tap a G-code file, then Copy to the controller or Copy and load. No desktop file picker needed.
+- Folder upload is back: Copy folder "<name>" on the USB browser, or Upload folder... from a phone or PC
+  browser, copies every G-code file in that folder (not its subfolders) into a controller folder with the
+  same name, like the classic screen's folder upload.
+- The file list shows folders at the top; tap one to see only its files. Folders are the same ones the
+  classic screen uses (gcode_list in config.json).
+- Upload file... is still there for single files from another device.
+- New endpoints /api/usb/list and /api/usb/import, limited to /media (where USB sticks are mounted).
+
 ## 3.6.1
 - Removed the Shuttle jog mode from the touchscreen screen. Jogging is by step buttons only (0.1, 1, 10,
   100 mm); fast moves are done with the game controller. The /api/jog endpoint the phone and Windows apps

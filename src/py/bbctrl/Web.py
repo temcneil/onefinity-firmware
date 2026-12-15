@@ -747,6 +747,106 @@ class MaintenanceCounterHandler(bbctrl.APIHandler):
                    self.json.get('hours'))
 
 
+GCODE_EXTS = ('.nc', '.ngc', '.gcode', '.gc', '.tap', '.txt')
+
+
+def media_root():
+    return os.environ.get('BBCTRL_MEDIA', '/media')
+
+
+def usb_path(rel):
+    """Resolve a path under the USB mount folder, refusing anything outside it."""
+    root = os.path.realpath(media_root())
+    path = os.path.realpath(os.path.join(root, (rel or '').lstrip('/')))
+    if path != root and not path.startswith(root + os.sep):
+        raise HTTPError(400, 'Bad path')
+    return root, path
+
+
+def usb_drives():
+    root = media_root()
+    if not os.path.isdir(root): return []
+    testing = 'BBCTRL_MEDIA' in os.environ
+    return sorted(d for d in os.listdir(root)
+                  if os.path.isdir(os.path.join(root, d)) and
+                  (testing or os.path.ismount(os.path.join(root, d))))
+
+
+def safe_upload_name(name):
+    return name.replace('\\', '_').replace('/', '_').replace('#', '-').replace('?', '-')
+
+
+class UsbListHandler(bbctrl.APIHandler):
+    """USB sticks (mounted under /media by the automount rule) and their
+    folders and G-code files, for the touchscreen's file browser."""
+
+    def get(self):
+        rel = self.get_query_argument('path', '')
+        if not rel.strip('/'):
+            self.write_json({'path': '', 'drives': usb_drives()})
+            return
+
+        root, path = usb_path(rel)
+        if not os.path.isdir(path): raise HTTPError(404, 'That folder is gone. Was the USB stick removed?')
+
+        entries = []
+        try: names = os.listdir(path)
+        except OSError as e: raise HTTPError(500, '%s', 'Could not read the USB stick: %s' % e)
+        for name in names:
+            if name.startswith('.') or name.startswith('$') or name == 'System Volume Information': continue
+            full = os.path.join(path, name)
+            try: st = os.stat(full)
+            except OSError: continue
+            if os.path.isdir(full):
+                entries.append({'name': name, 'dir': True})
+            elif name.lower().endswith(GCODE_EXTS):
+                entries.append({'name': name, 'dir': False, 'size': st.st_size, 'mtime': st.st_mtime})
+        entries.sort(key = lambda e: (not e['dir'], e['name'].lower()))
+        self.write_json({'path': os.path.relpath(path, root), 'entries': entries})
+
+
+class UsbImportHandler(bbctrl.APIHandler):
+    """Copy a G-code file, or every G-code file in a folder (not subfolders),
+    from a USB stick into the controller's files."""
+
+    def put(self):
+        root, path = usb_path(self.json.get('path', ''))
+        if path == root: raise HTTPError(400, 'Pick a file or a folder')
+
+        if os.path.isdir(path):
+            sources = [os.path.join(path, n) for n in sorted(os.listdir(path))
+                       if not n.startswith('.') and n.lower().endswith(GCODE_EXTS) and
+                       os.path.isfile(os.path.join(path, n))]
+            folder = os.path.basename(path)
+        elif os.path.isfile(path) and path.lower().endswith(GCODE_EXTS):
+            sources, folder = [path], None
+        else: raise HTTPError(400, 'Not a G-code file')
+
+        if not sources: raise HTTPError(400, 'No G-code files in that folder')
+
+        ctrl = self.get_ctrl()
+        upload = ctrl.get_upload()
+        if not os.path.exists(upload): os.mkdir(upload)
+
+        names = []
+        for src in sources:
+            name = safe_upload_name(os.path.basename(src))
+            dest = os.path.join(upload, name)
+            tmp = dest + '.part'
+            try:
+                shutil.copyfile(src, tmp)
+                os.rename(tmp, dest)
+            except OSError as e:
+                if os.path.exists(tmp): os.remove(tmp)
+                raise HTTPError(500, '%s', 'Copying %s failed: %s' % (name, e))
+            ctrl.preplanner.invalidate(name)
+            ctrl.state.add_file(name)
+            names.append(name)
+
+        self.get_log('Web').info('Imported %d file(s) from USB' % len(names))
+        self.write_json({'files': names, 'folder': folder})
+
+
 class PathHandler(bbctrl.APIHandler):
     @gen.coroutine
     def get(self, filename, dataType, *args):
@@ -1278,6 +1378,8 @@ class Web(tornado.web.Application):
             (r'/api/backup/list', BackupListHandler),
             (r'/api/backup/restore', BackupRestoreHandler),
             (r'/api/history', HistoryHandler),
+            (r'/api/usb/list', UsbListHandler),
+            (r'/api/usb/import', UsbImportHandler),
             (r'/api/maintenance', MaintenanceHandler),
             (r'/api/maintenance/task(?:/(\d+))?', MaintenanceTaskHandler),
             (r'/api/maintenance/task/(\d+)/done', MaintenanceDoneHandler),
