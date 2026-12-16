@@ -30,22 +30,28 @@
         { title: "Appearance", sub: "Accent colour, clock, rotation", go: null },
         { title: "History and maintenance", sub: "Jobs, maintenance reminders, G-code help", go: () => overlay.set("history") },
         { title: "Classic screen", sub: "Onefinity's original interface", go: () => classic("#control") },
-        { title: "Shut down", sub: "Shut down or restart, with confirm", go: () => (powerMenu = true) }
+        { title: "Shut down", sub: "Shut down or restart, with confirm", go: () => { powerError = ""; powerMenu = true; } }
     ];
 
     let timeMenu = false;
     let firmwareMenu = false;
     let toolMenu = false;
     let powerMenu = false;
+    let powerError = "";
     let goingDown: "" | "shutdown" | "reboot" = "";
 
     async function power(kind: "shutdown" | "reboot") {
-        if (isBusy($state)) { notice.set("Stop the machine first"); return; }
-        powerMenu = false;
+        powerError = "";
+        const s = $state;
+        if (s.cycle === "running" || s.xx === "RUNNING" || s.xx === "HOLDING" || s.xx === "STOPPING") {
+            powerError = "A job is running or paused. Stop it first.";
+            return;
+        }
         try {
             await api("PUT", kind);
+            powerMenu = false;
             goingDown = kind;
-        } catch (e) { notice.set(e.message); }
+        } catch (e) { powerError = `The controller didn't accept that: ${e.message}`; }
     }
 
     async function relay(enable: boolean) {
@@ -99,6 +105,7 @@
         <div class="modal pick">
             <h2>Shut down the controller?</h2>
             <div class="label">Shut down stops the controller safely. Wait until the screen says "Safe to turn off the power" before you switch it off.</div>
+            {#if powerError}<div class="perr">{powerError}</div>{/if}
             <button class="danger" on:click={() => power("shutdown")}>Shut down</button>
             <button on:click={() => power("reboot")}>Restart</button>
             <button on:click={() => (powerMenu = false)}>Cancel</button>
@@ -166,6 +173,7 @@
         background: var(--bg); padding: 10px 12px 18px;
         display: grid; grid-template-rows: 56px 1fr; grid-gap: 16px;
     }
+    .perr { background: #ff8a80; color: #1c1a22; border-radius: 10px; padding: 8px 12px; font-weight: 600; }
     .goingdown {
         position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 50; background: #1c1b22;
         display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px;

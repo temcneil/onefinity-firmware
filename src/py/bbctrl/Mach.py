@@ -95,6 +95,7 @@ class Mach(Comm):
         self.planner = bbctrl.Planner(ctrl)
         self.unpausing = False
         self.stopping = False
+        self.end_check = None
 
         ctrl.state.set('cycle', 'idle')
 
@@ -146,6 +147,14 @@ class Mach(Comm):
             self._set_cycle('idle')
 
 
+    def _check_end(self):
+        self.end_check = None
+        if self._get_cycle() not in ('jogging', 'mdi'): return
+        self._end_cycle()
+        if self._get_cycle() != 'idle':
+            self.end_check = self.ctrl.ioloop.call_later(0.5, self._check_end)
+
+
     def _update(self, update):
         # Detect motor faults
         for motor in range(4):
@@ -167,6 +176,12 @@ class Mach(Comm):
             not super().is_active()):
             self.planner.position_change()
             self._set_cycle('idle')
+
+        # A jog or MDI can finish after its last state change (the command
+        # queue empties a moment later), which left the cycle stuck at
+        # "jogging" and blocked MDI, shutdown and restart. Keep checking.
+        if self._get_cycle() in ('jogging', 'mdi') and self.end_check is None:
+            self.end_check = self.ctrl.ioloop.call_later(0.5, self._check_end)
 
         # Planner stop
         if state == 'READY' and self.stopping:

@@ -1,5 +1,14 @@
 # Changelog (custom firmware)
 
+## 3.7.1
+- Fixed the status staying at JOGGING after a jog. The controller only checked for the end of a jog when the
+  machine state changed, and the last jog command often finished a moment later, so the jog "cycle" never
+  ended. That also blocked MDI commands, Shut down and Restart (they wait for the machine to be idle). The
+  end of a jog or MDI command is now checked every half second until it is done. This was in the stock
+  1.6.6 code too; the classic screen just didn't show it.
+- Shut down and Restart now say why in the pop-up if they can't go ahead (only while a job is running or
+  paused), instead of a message hidden behind the settings screen.
+
 ## 3.7.0
 - Touch file loading: Load file has a From USB stick browser with big rows. Open the stick and its folders,
   tap a G-code file, then Copy to the controller or Copy and load. No desktop file picker needed.
