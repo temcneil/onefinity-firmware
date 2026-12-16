@@ -2,7 +2,7 @@ import { writable } from "svelte/store";
 import { api } from "./controller";
 
 export type ShopSettings = {
-    camera_view: "preview" | "camera";
+    camera_view: "preview" | "camera" | "usb";
     tapo_host: string;
     tapo_user: string;
     tapo_has_password: boolean;

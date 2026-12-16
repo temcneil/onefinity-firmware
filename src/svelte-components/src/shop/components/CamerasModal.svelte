@@ -66,6 +66,7 @@
             <div class="seg">
                 <button class:on={view === "preview"} on:click={() => (view = "preview")}>3D preview</button>
                 <button class:on={view === "camera"} on:click={() => (view = "camera")}>Tapo camera</button>
+                <button class:on={view === "usb"} on:click={() => (view = "usb")}>Controller camera</button>
             </div>
         </div>
 

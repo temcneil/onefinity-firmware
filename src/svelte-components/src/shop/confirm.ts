@@ -20,3 +20,6 @@ export function confirm(title: string, message = "", ok = "OK", danger = false):
 
 export type Overlay = "" | "console" | "settings" | "info" | "files" | "cameras" | "backups" | "history" | "maintenance" | "view";
 export const overlay = writable<Overlay>("");
+
+/** What the view panel shows (shared by the small panel and Full screen). */
+export const panelView = writable<"preview" | "camera" | "usb" | "">("");

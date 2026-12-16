@@ -1,5 +1,13 @@
 # Changelog (custom firmware)
 
+## 3.8.0
+- The controller's USB camera is back on the touchscreen screen: the view panel has 3D preview, Tapo and
+  USB cam. 3D preview stays the default; Settings, Cameras can make another view the default.
+- The USB camera is a live picture (the stock /api/video stream) and only streams while USB cam is on
+  screen, so it doesn't load the controller otherwise. Full screen shows the same view without opening a
+  second stream. Reconnect restarts the stream if the camera was unplugged.
+- The view you pick is kept when you go to Full screen and back.
+
 ## 3.7.1
 - Fixed the status staying at JOGGING after a jog. The controller only checked for the end of a jog when the
   machine state changed, and the last jog command often finished a moment later, so the jog "cycle" never
