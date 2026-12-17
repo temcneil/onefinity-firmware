@@ -21,6 +21,7 @@
     import CamerasModal from "./components/CamerasModal.svelte";
     import BackupsModal from "./components/BackupsModal.svelte";
     import HistoryModal from "./components/HistoryModal.svelte";
+    import MacroMakerModal from "./components/MacroMakerModal.svelte";
     import ConfirmModal from "./components/ConfirmModal.svelte";
 
     // Designed at 1366x768; larger screens (1920x1080) scale up evenly.
@@ -87,7 +88,7 @@
 
     <MacroRow />
 
-    {#if $overlay === "settings" || $overlay === "cameras" || $overlay === "backups" || $overlay === "history"}<SettingsScreen />{/if}
+    {#if $overlay === "settings" || $overlay === "cameras" || $overlay === "backups" || $overlay === "history" || $overlay === "macromaker"}<SettingsScreen />{/if}
     {#if $overlay === "view"}
         <div class="fullview"><ViewPanel big /></div>
     {/if}
@@ -97,6 +98,7 @@
     {#if $overlay === "cameras"}<CamerasModal />{/if}
     {#if $overlay === "backups"}<BackupsModal />{/if}
     {#if $overlay === "history" || $overlay === "maintenance"}<HistoryModal />{/if}
+    {#if $overlay === "macromaker"}<MacroMakerModal />{/if}
 
     {#if !$connected}
         <div class="offline">Connecting to the controller…</div>

@@ -1,5 +1,15 @@
 # Changelog (custom firmware)
 
+## 3.9.0
+- Macro maker: Settings, Macros now offers Surfacing macro and Tool change macro. Each is set with - and +
+  buttons and saved onto a macro button (the one already called Surfacing or Tool change, else the first
+  empty one), so it runs from the main screen with the usual confirm.
+- Surfacing: for a 1 in bit over the whole 32 x 32 in area from work X0 Y0, back-and-forth rows. Starting
+  values 0.5 mm per pass, 1 pass, 40% stepover, 2540 mm/min (100 ipm), plunge 300 mm/min; shows the run
+  time. With the router relay it switches the router; without, it pauses to let you turn it on.
+- Tool change: router off (or a pause to turn it off), Z up to the top, optional move to the front centre,
+  pause to change the bit, then probes Z on the probe block using the probe settings and sets Z zero.
+
 ## 3.8.0
 - The controller's USB camera is back on the touchscreen screen: the view panel has 3D preview, Tapo and
   USB cam. 3D preview stays the default; Settings, Cameras can make another view the default.

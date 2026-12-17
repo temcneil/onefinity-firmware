@@ -1,7 +1,7 @@
 <script lang="ts">
     // Settings as big tiles. Most open the matching page of the classic screen,
     // which keeps every stock setting reachable without rebuilding them here.
-    import { overlay } from "$shop/confirm";
+    import { overlay, macroMaker } from "$shop/confirm";
     import { showDialog } from "$dialogs/DialogHost.svelte";
     import { ipAddress } from "$shop/network";
     import { isBusy, state, notice, config, routerRelay, setRouterRelay, api } from "$shop/controller";
@@ -23,7 +23,7 @@
         { title: "Motors", sub: "Motor 0 to 3, limits, homing", go: () => classic("#motor:0") },
         { title: "Tool", sub: routerRelay($config) ? "Router relay on pin 15" : "Router relay, spindle, VFD", go: () => (toolMenu = true) },
         { title: "I/O", sub: "Inputs, outputs, e-stop pin", go: () => classic("#io") },
-        { title: "Macros", sub: "Edit the main-screen buttons", go: () => classic("#macros") },
+        { title: "Macros", sub: "Surfacing, tool change, edit buttons", go: () => (macroMenu = true) },
         { title: "Cameras", sub: "Tapo address, default view", go: () => overlay.set("cameras") },
         { title: "Network", sub: `${$ipAddress ? "IP " + $ipAddress + ", " : ""}Wi-Fi, hostname`, go: () => classic("#admin-network") },
         { title: "Firmware and backups", sub: "Updates, NAS backups, restore", go: () => (firmwareMenu = true) },
@@ -37,6 +37,8 @@
     let firmwareMenu = false;
     let toolMenu = false;
     let powerMenu = false;
+    let macroMenu = false;
+    function maker(k: "surfacing" | "toolchange") { macroMenu = false; macroMaker.set(k); overlay.set("macromaker"); }
     let powerError = "";
     let goingDown: "" | "shutdown" | "reboot" = "";
 
@@ -96,6 +98,18 @@
             <button on:click={() => { firmwareMenu = false; overlay.set("backups"); }}>NAS backups</button>
             <button on:click={() => { firmwareMenu = false; classic("#admin-general"); }}>Firmware updates, backup to a file (classic page)</button>
             <button on:click={() => (firmwareMenu = false)}>Close</button>
+        </div>
+    </div>
+{/if}
+
+{#if macroMenu}
+    <div class="scrim" on:click|self={() => (macroMenu = false)}>
+        <div class="modal pick">
+            <h2>Macros</h2>
+            <button on:click={() => maker("surfacing")}>Surfacing macro</button>
+            <button on:click={() => maker("toolchange")}>Tool change macro</button>
+            <button on:click={() => { macroMenu = false; classic("#macros"); }}>Edit macro buttons (classic page)</button>
+            <button on:click={() => (macroMenu = false)}>Close</button>
         </div>
     </div>
 {/if}
