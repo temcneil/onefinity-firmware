@@ -12,6 +12,9 @@ sharing it in case it helps someone else.
 > offer help, take feature requests or promise fixes. Read the "Use at your own risk" section before
 > installing. You are very welcome to **fork it and make it your own**. See [docs/FORKING.md](docs/FORKING.md).
 
+# How this was made: 
+This firmware was vibe coded with Claude Code. I described what I wanted and tested it on my own machine, and Claude wrote the code. It works well on my X35, but it hasn't had a traditional code review. The handoff notes in this repo (CLAUDE.md, docs/) are there so you or your own AI assistant can pick up where I left off.
+
 ![Main screen while a job is running](docs/screenshots/main-screen-running.png)
 
 ## What's different from stock 1.6.6
