@@ -66,8 +66,9 @@ There is no automated test suite. What has worked:
 
 ## Safety rules for changes
 
-- Anything that moves the machine needs a confirm on the touchscreen. E-STOP must act immediately, never
-  behind a confirm.
+- Anything that moves the machine needs a confirm on the touchscreen. The on-screen E-STOP also asks first
+  (owner's decision in 3.9.1, matching the apps; the hardwired E-stop on the controller is the instant stop).
+  The confirm's E-STOP button must stay one tap and never be disabled.
 - Don't add network-reachable remote access. (Stock 1.6.6 had an ngrok "Remote Diagnostics" tunnel; 3.1.1
   removed it and the installer kills any leftover.)
 - The Tapo password is never sent back by the API (it reports `tapo_has_password` instead) and is left out of

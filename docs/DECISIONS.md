@@ -33,7 +33,8 @@ Why things are the way they are. Newest thinking wins; each entry says what was 
 - **Svelte, because upstream already had a Svelte toolchain** for its newer dialogs, so the probe, upload and
   manual-home dialogs are reused as-is.
 - **One screen, no scrolling, big targets**, designed at 1366x768 and scaled. Lists page instead of scroll.
-- **Confirm before anything that moves; E-STOP never asks.**
+- **Confirm before anything that moves.** The on-screen E-STOP asks too since 3.9.1: the owner found stray taps
+  tripped the machine and relies on the hardwired E-stop on the controller for instant stops (same as the apps).
 - **Shuttle (hold-to-jog) was built, then removed from the touchscreen (3.6.1)** at the owner's request: step
   buttons only, a game controller does fast moves. `/api/jog` stays for the apps. Don't re-add it.
 - **Kiosk mode restored (2.2.0).** Stock's xinitrc never passed `--kiosk`, so the browser could show tabs and an

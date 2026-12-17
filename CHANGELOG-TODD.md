@@ -1,5 +1,10 @@
 # Changelog (custom firmware)
 
+## 3.9.1
+- The on-screen E-STOP now asks "E-stop the machine?" first, like the phone and Windows apps, so an
+  accidental tap (at the machine or from a browser) doesn't trip the machine. The hardwired E-stop on the
+  controller still stops instantly.
+
 ## 3.9.0
 - Macro maker: Settings, Macros now offers Surfacing macro and Tool change macro. Each is set with - and +
   buttons and saved onto a macro button (the one already called Surfacing or Tool change, else the first

@@ -1,5 +1,7 @@
 <script lang="ts">
-    // E-stop acts at once (no confirm). When stopped it becomes "Clear E-stop", which asks first.
+    // E-stop asks first (3.9.1, owner's choice, like the apps), so a stray tap doesn't trip the
+    // machine. The hardwired E-stop on the controller is the instant stop. When stopped the button
+    // becomes "Clear E-stop", which also asks first.
     import { state, put } from "$shop/controller";
     import { confirm } from "$shop/confirm";
 
@@ -9,7 +11,8 @@
 
     async function tap() {
         if (!stopped) {
-            put("estop").catch(() => { /* notice shown */ });
+            const go = await confirm("E-stop the machine?", "Stops all motion and the router at once. You will need to clear the E-stop and home again.", "E-STOP", true);
+            if (go) put("estop").catch(() => { /* notice shown */ });
             return;
         }
         const ok = await confirm("Clear the E-stop?", "Make sure the machine is safe to move. Axes will need homing again.", "Clear E-stop");
