@@ -28,3 +28,4 @@ __pycache__
 *.hex
 .idea/deployment.xml
 /dist
+!scripts/pysmb-1.2.8.zip
