@@ -1,5 +1,5 @@
 <script lang="ts">
-    // Makes the Surfacing and Tool change macros from a few settings and puts
+    // Makes the Surfacing and Swap bit macros from a few settings and puts
     // them on a macro button. Tap-only: every value has - and + buttons.
     import { config, notice, routerRelay, formatDuration } from "$shop/controller";
     import { confirm, overlay, macroMaker } from "$shop/confirm";
@@ -50,13 +50,13 @@
                 const n = await saveMacro("Surfacing", "Surfacing.ngc", surfacingGcode({ ...sp, relay }), "#2e7d32");
                 message = `Saved. Surfacing is on macro button ${n}.`;
             } else {
-                const n = await saveMacro("Tool change", "Tool change.ngc", toolChangeGcode({
+                const n = await saveMacro("Swap bit", "Swap bit.ngc", toolChangeGcode({
                     park, parkX: 408, parkY: 0, probe, relay,
                     zdim: Number(probeCfg["probe-zdim"]) || 15.4,
                     fast: Number(probeCfg["probe-fast-seek"]) || 75,
                     slow: Number(probeCfg["probe-slow-seek"]) || 25
                 }), "#1565c0");
-                message = `Saved. Tool change is on macro button ${n}.`;
+                message = `Saved. Swap bit is on macro button ${n}.`;
             }
         } catch (e) {
             message = e.message;
@@ -78,7 +78,7 @@
             <h2>Macro maker</h2>
             <div class="seg kinds">
                 <button class:on={kind === "surfacing"} on:click={() => { kind = "surfacing"; message = ""; }}>Surfacing</button>
-                <button class:on={kind === "toolchange"} on:click={() => { kind = "toolchange"; message = ""; }}>Tool change</button>
+                <button class:on={kind === "toolchange"} on:click={() => { kind = "toolchange"; message = ""; }}>Swap bit</button>
             </div>
             <div class="grow" />
             <button class="top" on:click={close}>Close</button>

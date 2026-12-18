@@ -1,4 +1,4 @@
-// G-code for the built-in macros (Surfacing and Tool change). The touchscreen
+// G-code for the built-in macros (Surfacing and Swap bit). The touchscreen
 // writes these as ordinary macro files, so they run, show in the history and
 // back up like any other macro. All numbers are millimetres.
 import { api, loadConfig } from "./controller";
@@ -82,8 +82,8 @@ export type ToolChangeParams = {
 
 export function toolChangeGcode(p: ToolChangeParams) {
     const out: string[] = [
-        "(Tool change)",
-        "(Made by the Tool change macro maker on the touchscreen)",
+        "(Swap bit)",
+        "(Made by the Swap bit macro maker on the touchscreen)",
         "G21 G90",
         p.relay ? "M5" : "(MSG,Turn the router off)",
     ];

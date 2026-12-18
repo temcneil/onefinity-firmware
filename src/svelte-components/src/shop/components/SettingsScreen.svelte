@@ -23,7 +23,7 @@
         { title: "Motors", sub: "Motor 0 to 3, limits, homing", go: () => classic("#motor:0") },
         { title: "Tool", sub: routerRelay($config) ? "Router relay on pin 15" : "Router relay, spindle, VFD", go: () => (toolMenu = true) },
         { title: "I/O", sub: "Inputs, outputs, e-stop pin", go: () => classic("#io") },
-        { title: "Macros", sub: "Surfacing, tool change, edit buttons", go: () => (macroMenu = true) },
+        { title: "Macros", sub: "Surfacing, swap bit, edit buttons", go: () => (macroMenu = true) },
         { title: "Cameras", sub: "Tapo address, default view", go: () => overlay.set("cameras") },
         { title: "Network", sub: `${$ipAddress ? "IP " + $ipAddress + ", " : ""}Wi-Fi, hostname`, go: () => classic("#admin-network") },
         { title: "Firmware and backups", sub: "Updates, NAS backups, restore", go: () => (firmwareMenu = true) },
@@ -107,7 +107,7 @@
         <div class="modal pick">
             <h2>Macros</h2>
             <button on:click={() => maker("surfacing")}>Surfacing macro</button>
-            <button on:click={() => maker("toolchange")}>Tool change macro</button>
+            <button on:click={() => maker("toolchange")}>Swap bit macro</button>
             <button on:click={() => { macroMenu = false; classic("#macros"); }}>Edit macro buttons (classic page)</button>
             <button on:click={() => (macroMenu = false)}>Close</button>
         </div>

@@ -1,5 +1,9 @@
 # Changelog (custom firmware)
 
+## 3.9.4
+- The between-jobs "Tool change" macro is now called "Swap bit" (button name and file `Swap bit.ngc`), so
+  it isn't confused with the M6 tool change that G-code runs mid-job. That one is unchanged.
+
 ## 3.9.3
 - NAS backups now connect to NAS boxes whose lowest SMB version is SMB2 (Asustor's setting, and Samba's
   `server min protocol = SMB2_10`). pysmb only offered SMB 2.0.2 inside an old SMB1 request, which those
