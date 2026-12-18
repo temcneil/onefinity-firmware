@@ -1,5 +1,11 @@
 # Changelog (custom firmware)
 
+## 3.9.3
+- NAS backups now connect to NAS boxes whose lowest SMB version is SMB2 (Asustor's setting, and Samba's
+  `server min protocol = SMB2_10`). pysmb only offered SMB 2.0.2 inside an old SMB1 request, which those
+  boxes refuse. The controller now sends a real SMB2 request offering SMB 2.0.2 and 2.1, and falls back
+  to the old handshake for SMB1-only boxes. SMB3-only boxes still can't be used and get a clear message.
+
 ## 3.9.2
 - Fix NAS backups saying "The NAS backup library is missing". The SMB library (pysmb 1.2.8 and pyasn1
   0.4.8) now ships unpacked and is copied to /usr/local/lib/onefinity-todd/pylib instead of being

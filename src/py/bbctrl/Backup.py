@@ -108,19 +108,68 @@ def update_settings(ctrl, changes):
 PYLIB_DIR = '/usr/local/lib/onefinity-todd/pylib'
 
 
+_smb_classes = None
+
+
 def _load_smb():
+    """Returns (SMB2.1 connection class, stock pysmb connection class)."""
+    global _smb_classes
+    if _smb_classes is not None: return _smb_classes
+
     if os.path.isdir(PYLIB_DIR) and PYLIB_DIR not in sys.path:
         sys.path.insert(0, PYLIB_DIR)
     try:
+        import struct
+        import uuid
         from smb.SMBConnection import SMBConnection
-        return SMBConnection
+        from smb.smb2_structs import SMB2Message, Structure
+        from smb.smb2_constants import SMB2_COM_NEGOTIATE
     except ImportError as e:
         raise BackupError('The NAS backup library did not load (%s). '
                           'Reinstall the firmware.' % e)
 
+    # pysmb (even the newest, 1.2.15) only speaks SMB 2.0.2, and asks for it
+    # inside an old SMB1 request. NAS boxes set to "lowest version SMB2"
+    # (Asustor, newer Samba with min protocol SMB2_10) refuse that. This sends
+    # a real SMB2 NEGOTIATE offering 2.0.2 and 2.1 instead. For what pysmb
+    # does (NTLMv2 login, HMAC-SHA256 signing, plain reads and writes) 2.1 is
+    # the same protocol. Reads and writes stay at 64 KB, so the 2.1
+    # multi-credit rules never come into play. [MS-SMB2] 2.2.3
+    class Negotiate(Structure):
+        DIALECTS = (0x0202, 0x0210)
+
+        def initMessage(self, message):
+            message.command = SMB2_COM_NEGOTIATE
+
+        def prepare(self, message):
+            message.data = struct.pack(
+                '<HHHHI16sQ', 36, len(self.DIALECTS),
+                0x01,                  # signing enabled, not required
+                0, 0, uuid.uuid4().bytes, 0) + \
+                struct.pack('<%dH' % len(self.DIALECTS), *self.DIALECTS)
+
+    class SMB21Connection(SMBConnection):
+        def onNMBSessionOK(self):
+            self.is_using_smb2 = True
+            self._setupSMB2Methods()
+            self.smb_message = self._klassSMBMessage()
+            msg = SMB2Message(Negotiate())
+            msg.mid = 0                # the first SMB2 message must be ID 0
+            self.mid = 0
+            self.sendNMBMessage(msg.encode())
+
+        def _updateServerInfo_SMB2(self, payload):
+            SMBConnection._updateServerInfo_SMB2(self, payload)
+            self.max_transact_size = min(self.max_transact_size, 65536)
+            self.max_read_size = min(self.max_read_size, 65536)
+            self.max_write_size = min(self.max_write_size, 65536)
+
+    _smb_classes = (SMB21Connection, SMBConnection)
+    return _smb_classes
+
 
 def _connect(data):
-    SMBConnection = _load_smb()
+    classes = _load_smb()
 
     host = data['host']
     if not host or not data['share']:
@@ -129,21 +178,32 @@ def _connect(data):
     try: ip = socket.gethostbyname(host)
     except Exception: raise BackupError('Could not find the NAS "%s" on the network' % host)
 
-    conn = SMBConnection(data['user'] or 'guest', data['password'] or '',
-                         'onefinity', host.split('.')[0].upper(),
-                         domain = data['domain'] or '', use_ntlm_v2 = True,
-                         is_direct_tcp = True)
-    try:
-        ok = conn.connect(ip, 445, timeout = 15)
-    except Exception as e:
-        if 'dialect' in str(e):
-            raise BackupError('The NAS only accepts newer SMB versions. In its SMB '
-                              'settings, set the minimum SMB version to SMB2.')
-        raise BackupError('Could not connect to the NAS at %s (%s)' %
-                          (host, str(e).splitlines()[0][:160]))
-    if not ok:
-        raise BackupError('The NAS refused the user name or password')
-    return conn
+    # SMB2 first; the stock pysmb handshake only for old NAS boxes that
+    # don't understand it (SMB1 only).
+    error = None
+    for klass in classes:
+        conn = klass(data['user'] or 'guest', data['password'] or '',
+                     'onefinity', host.split('.')[0].upper(),
+                     domain = data['domain'] or '', use_ntlm_v2 = True,
+                     is_direct_tcp = True)
+        try:
+            ok = conn.connect(ip, 445, timeout = 15)
+        except Exception as e:
+            try: conn.close()
+            except Exception: pass
+            if error is None: error = e
+            continue
+        if not ok:
+            raise BackupError('The NAS refused the user name or password')
+        return conn
+
+    text = str(error)
+    if 'C00000BB' in text or 'dialect' in text:
+        raise BackupError('The NAS only accepts SMB3, which the controller can\'t '
+                          'use. In the NAS\'s SMB settings, set the lowest SMB '
+                          'version to SMB2.')
+    raise BackupError('Could not connect to the NAS at %s (%s)' %
+                      (host, text.splitlines()[0][:160]))
 
 
 def _folder_parts(data):
