@@ -1,5 +1,10 @@
 # Changelog (custom firmware)
 
+## Unreleased
+- Removed the Surfacing and Swap bit macro makers (neither ran correctly on the machine; to be revisited).
+  Settings, Macros now opens the classic macro buttons page. Macro files and buttons already saved on the
+  controller are left alone.
+
 ## 3.9.4
 - The between-jobs "Tool change" macro is now called "Swap bit" (button name and file `Swap bit.ngc`), so
   it isn't confused with the M6 tool change that G-code runs mid-job. That one is unchanged.
