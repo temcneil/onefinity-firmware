@@ -163,6 +163,21 @@ cp scripts/halt-screen/onefinity-todd-screen /lib/systemd/system-shutdown/
 chmod 755 /lib/systemd/system-shutdown/onefinity-todd-screen
 systemctl mask plymouth-halt.service plymouth-poweroff.service >/dev/null 2>&1
 
+# Boot splash in the touchscreen's look (4.0.0): Onefinity logo, "Starting
+# up...", unofficial-build note. Its own theme, so the stock one stays installed.
+SPLASH_DIR=/usr/share/plymouth/themes/onefinity-todd
+if [ -d /usr/share/plymouth/themes ]; then
+    mkdir -p $SPLASH_DIR
+    cp scripts/splash/onefinity-todd.plymouth scripts/splash/onefinity-todd.script \
+        scripts/splash/splash.png $SPLASH_DIR/
+    if which plymouth-set-default-theme >/dev/null 2>&1; then
+        [ "$(plymouth-set-default-theme)" = onefinity-todd ] ||
+            plymouth-set-default-theme onefinity-todd
+    else
+        printf '[Daemon]\nTheme=onefinity-todd\n' > /etc/plymouth/plymouthd.conf
+    fi
+fi
+
 # Install rc.local
 cp scripts/rc.local /etc/
 

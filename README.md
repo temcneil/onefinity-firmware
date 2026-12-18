@@ -21,12 +21,14 @@ This firmware was vibe coded with Claude Code. I described what I wanted and tes
 
 ## What's different from stock 1.6.6
 
-**New touchscreen screen** (the controller starts on it; the classic Onefinity screen is one tap away)
+**New touchscreen screen** (the controller and `http://onefinity.local/` both open it; the classic Onefinity
+screen is one tap away under Settings, or at `/index.html`)
 - One screen, no scrolling, sized for the 10" 1366x768 screen and scales up to 1920x1080.
 - Load / Start / Pause / Stop always visible, with a progress ring, elapsed and remaining time and ETA.
 - Big jog step buttons (0.1, 1, 10, 100 mm), Home all or one axis, Zero all or one axis, go to XY or Z origin.
 - Probe Z and Probe XYZ using Onefinity's own probing routines.
-- 3D preview of the loaded file (drawn without WebGL, drag to turn, full screen).
+- 3D preview of the loaded file (drawn without WebGL, drag to turn, full screen). Very large files are drawn
+  with fewer points, and the biggest aren't drawn at all, so they can't crash the screen.
 - Camera view: a still picture from a Tapo network camera (on Refresh), or the controller's USB camera,
   which only streams while it is on screen.
 - G-code messages (M0 / pause reasons) with OK buttons, macro buttons along the bottom.
@@ -36,6 +38,9 @@ This firmware was vibe coded with Claude Code. I described what I wanted and tes
 - IP address in the top bar; tap it for an info pop-up with the address, firmware version, network and Pi
   temperature.
 - Settings as big tiles; accent colour choice.
+- Startup splash in the same look, with Onefinity's logo and an "unofficial build" note.
+- If the screen's browser crashes ("Aw Snap"), the controller restarts it after 30 s, backing off and
+  giving up after 3 tries in an hour.
 
 **Files**
 - Touch file browser for USB sticks: open the stick and its folders, then Copy, or Copy and load.

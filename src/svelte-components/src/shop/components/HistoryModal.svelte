@@ -107,7 +107,7 @@
                     Maintenance{$state.maint_due ? ` · ${$state.maint_due} due` : ""}</button>
             </div>
             <div class="grow" />
-            <button class="top" on:click={() => (location.href = "/#cheat-sheet")} disabled={isBusy($state)}>G-code cheat sheet</button>
+            <button class="top" on:click={() => (location.href = "/index.html#cheat-sheet")} disabled={isBusy($state)}>G-code cheat sheet</button>
             {#if tab === "jobs"}
                 <button class="top" on:click={clearAll} disabled={!total && filter === "all"}>Clear history</button>
             {/if}

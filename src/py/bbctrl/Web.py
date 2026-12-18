@@ -13,6 +13,7 @@ import tornado.ioloop
 from tornado.escape import url_unescape
 import re
 import bbctrl
+from bbctrl.ScreenWatchdog import ScreenWatchdog
 from urllib.request import urlopen
 import iw_parse
 import io
@@ -1302,6 +1303,20 @@ class SockJSConnection(ClientConnection, sockjs.tornado.SockJSConnection):
             if 'X-Real-IP' in info.headers: ip = info.headers['X-Real-IP']
             self.app.get_ctrl(id).log.get('Web').info('Connection from %s' % ip)
             super().on_open(id)
+            self.screen_ip = ip
+            self.app.screen_watchdog.opened(ip, self.ctrl.log.get('Screen'))
+
+
+    def on_close(self):
+        super().on_close()
+        ip = getattr(self, 'screen_ip', None)
+        if ip is not None: self.app.screen_watchdog.closed(ip)
+
+
+class RootHandler(tornado.web.RequestHandler):
+    # 4.0.0: the touchscreen screen is the main web page. The classic screen
+    # is still served at /index.html (Settings, Classic screen).
+    def get(self): self.redirect('/shop/')
 
 
 class StaticFileHandler(tornado.web.StaticFileHandler):
@@ -1314,6 +1329,13 @@ class Web(tornado.web.Application):
         self.args = args
         self.ioloop = ioloop
         self.ctrls = {}
+
+        # Restarts the touchscreen's browser if it crashes (not in demo mode
+        # unless BBCTRL_SCREEN_RESTART gives a command to run instead)
+        cmd = os.environ.get('BBCTRL_SCREEN_RESTART')
+        self.screen_watchdog = ScreenWatchdog(
+            ioloop, enabled = bool(cmd) or not args.demo,
+            command = cmd.split() if cmd else None)
 
         # Init camera
         if not args.disable_camera:
@@ -1385,6 +1407,7 @@ class Web(tornado.web.Application):
             (r'/api/maintenance/task/(\d+)/done', MaintenanceDoneHandler),
             (r'/api/maintenance/task/(\d+)/snooze', MaintenanceSnoozeHandler),
             (r'/api/maintenance/counter/(motion|router)', MaintenanceCounterHandler),
+            (r'/', RootHandler),
             (r'/(.*)', StaticFileHandler,
              {'path': bbctrl.get_resource('http/'),
               'default_filename': 'index.html'}),

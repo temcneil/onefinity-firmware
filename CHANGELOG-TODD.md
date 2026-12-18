@@ -1,6 +1,16 @@
 # Changelog (custom firmware)
 
-## Unreleased
+## 4.0.0
+- The touchscreen screen is now the main web page: `http://onefinity.local/` opens it in any browser. The
+  classic screen is still under Settings (Classic screen and the other "classic page" tiles), or at
+  `/index.html`.
+- New startup splash in the touchscreen's look, with Onefinity's logo and an "Unofficial build" note: on the
+  boot screen and while the screen loads.
+- Big jobs ("Aw Snap"): the 3D preview keeps at most 250,000 points and draws them once, so position updates
+  while cutting no longer redraw the whole path. Paths too big to draw safely show a note instead (times and
+  progress still work).
+- If the screen's browser crashes anyway, the controller restarts it after 30 seconds. It waits longer each
+  time and gives up after 3 restarts in an hour, so it can't add load to a busy controller.
 - Removed the Surfacing and Swap bit macro makers (neither ran correctly on the machine; to be revisited).
   Settings, Macros now opens the classic macro buttons page. Macro files and buttons already saved on the
   controller are left alone.

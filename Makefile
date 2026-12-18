@@ -108,6 +108,7 @@ $(TARGET_DIR)/%.html: src/pug/%.pug node_modules FORCE
 	cp src/svelte-components/node_modules/@fontsource/inter/files/inter-latin-[4567]00-normal.woff2 $(TARGET_DIR)/shop/fonts/
 	cp src/svelte-components/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-[56]00-normal.woff2 $(TARGET_DIR)/shop/fonts/
 	cp src/static/js/sockjs.min.js $(TARGET_DIR)/shop/
+	cp scripts/splash/splash.png $(TARGET_DIR)/shop/
 
 clean:
 	rm -rf rpi-share

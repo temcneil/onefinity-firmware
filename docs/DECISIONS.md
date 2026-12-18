@@ -37,6 +37,19 @@ Why things are the way they are. Newest thinking wins; each entry says what was 
   tripped the machine and relies on the hardwired E-stop on the controller for instant stops (same as the apps).
 - **Shuttle (hold-to-jog) was built, then removed from the touchscreen (3.6.1)** at the owner's request: step
   buttons only, a game controller does fast moves. `/api/jog` stays for the apps. Don't re-add it.
+- **/shop/ is the main web page (4.0.0).** `GET /` redirects to `/shop/`; the classic screen is served at
+  `/index.html` (hash routes still work, e.g. `/index.html#settings`). Stock 1.6.6 installed over this serves
+  its own `/` again.
+- **Browser crash watchdog, not an in-page reload (4.0.0).** A crashed renderer can't run its own code, so the
+  server watches the screen's SockJS connection from 127.0.0.1 instead (`ScreenWatchdog.py`). 30 s without it:
+  kill Chromium; `xinitrc`'s loop restarts it. Restarts back off (2, then 4 min) and stop after 3 an hour so it
+  can't add load to a busy Pi. Chromium is also in a 750 MB memory cgroup (rc.local), which is what kills the
+  renderer on huge files; hence the 3D preview keeps at most 250k points and skips files over 40 MB of path.
+- **Boot splash is our own Plymouth theme (4.0.0)**, `onefinity-todd`, installed beside the stock one.
+  `tools/make-splash.py` draws it from Onefinity's logo. Rolling back to stock leaves this splash in place
+  (harmless). The same image is the in-browser splash until the screen first connects.
+- **Macro makers were removed before 4.0.0** (Surfacing, Swap bit): neither ran correctly on the machine.
+  Revisit only when the owner asks; find out first what went wrong.
 - **Kiosk mode restored (2.2.0).** Stock's xinitrc never passed `--kiosk`, so the browser could show tabs and an
   address bar. The installer reboots once when xinitrc changes so new flags take effect.
 

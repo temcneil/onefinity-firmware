@@ -270,7 +270,12 @@ export type Toolpath = {
     time?: number;
     bounds?: { min: Record<string, number>; max: Record<string, number> };
     positions?: Float32Array;
-    speeds?: Float32Array;
+    /** 1 where the move into that point is a rapid (kept points only) */
+    rapids?: Uint8Array;
+    /** true when the drawing uses fewer points than the file has */
+    thinned?: boolean;
+    /** set instead of positions when the file is too big to draw here */
+    tooBig?: boolean;
 };
 
 export const toolpath = writable<Toolpath | null>(null);
@@ -278,10 +283,46 @@ export const toolpathProgress = writable(0);
 
 let toolpathKey = "";
 
+// Big jobs crashed the screen's browser ("Aw Snap"): every point of the path
+// was kept as floats and redrawn on each position update. Now the drawing keeps
+// at most MAX_POINTS points, and paths past MAX_BYTES aren't downloaded at all.
+const MAX_POINTS = 250000;
+const MAX_BYTES = 40 * 1024 * 1024;  // positions file, 12 bytes a point
+
 async function binary(url: string) {
     const response = await fetch(url, { cache: "no-cache" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const size = Number(response.headers.get("Content-Length") || 0);
+    if (size > MAX_BYTES) {
+        try { response.body?.cancel(); } catch (e) { /* old browser */ }
+        const e: any = new Error("too big to draw");
+        e.tooBig = true;
+        throw e;
+    }
     return new Float32Array(await response.arrayBuffer());
+}
+
+function stride(count: number) { return Math.max(1, Math.ceil(count / MAX_POINTS)); }
+
+function thinPositions(p: Float32Array) {
+    const count = p.length / 3, s = stride(count);
+    if (s === 1) return p;
+    const kept = Math.ceil(count / s) + 1;
+    const out = new Float32Array(kept * 3);
+    let k = 0;
+    for (let i = 0; i < count; i += s) { out[k++] = p[i * 3]; out[k++] = p[i * 3 + 1]; out[k++] = p[i * 3 + 2]; }
+    const last = (count - 1) * 3;  // always end where the job ends
+    out[k++] = p[last]; out[k++] = p[last + 1]; out[k++] = p[last + 2];
+    return out.subarray(0, k);
+}
+
+function thinRapids(sp: Float32Array, count: number) {
+    const s = stride(count);
+    const out = new Uint8Array(Math.ceil(count / s) + 1);
+    let k = 0;
+    for (let i = 0; i < count; i += s) out[k++] = isNaN(sp[i]) ? 1 : 0;
+    out[k++] = isNaN(sp[count - 1]) ? 1 : 0;
+    return out.subarray(0, k);
 }
 
 /** Plan the selected file on the controller and fetch its toolpath. */
@@ -316,13 +357,18 @@ export async function refreshToolpath(file: string, time: number) {
         toolpath.set(tp);
 
         try {
-            const [positions, speeds] = await Promise.all([
-                binary(`/api/path/${name}/positions`),
-                binary(`/api/path/${name}/speeds`)
-            ]);
-            if (toolpathKey === key) toolpath.set({ ...tp, positions, speeds });
+            // One after the other, thinning each as it arrives, so the full
+            // size arrays never sit in memory together.
+            let raw: Float32Array | null = await binary(`/api/path/${name}/positions`);
+            const count = raw.length / 3;
+            const positions = thinPositions(raw);
+            raw = null;
+            if (toolpathKey !== key) return;
+            const rapids = thinRapids(await binary(`/api/path/${name}/speeds`), count);
+            if (toolpathKey === key) toolpath.set({ ...tp, positions, rapids, thinned: stride(count) > 1 });
         } catch (e) {
             // Times still show without the drawing
+            if ((e as any)?.tooBig && toolpathKey === key) toolpath.set({ ...tp, tooBig: true });
         }
         return;
     }

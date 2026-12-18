@@ -51,6 +51,92 @@
         return { min, max };
     }
 
+    // The path is drawn once into an off-screen layer and only redrawn when the
+    // view, size, file or colour changes. Position updates (several a second
+    // while cutting) just copy that layer and draw the tool dot.
+    let layer: HTMLCanvasElement | null = null;
+    let layerKey = "";
+    let accentGen = 0;
+    let toScreenX = 0, toScreenY = 0;
+    let view = { cx: 0, cy: 0, cz: 0, cos: 1, sin: 0, cp: 1, sp: 0, scale: 1, ox: 0, oy: 0 };
+
+    function screen(x: number, y: number, z: number) {
+        const v = view;
+        x -= v.cx; y -= v.cy; z -= v.cz;
+        const u = x * v.cos - y * v.sin;
+        const ry = x * v.sin + y * v.cos;
+        toScreenX = v.ox + u * v.scale;
+        toScreenY = v.oy - (ry * v.cp + z * v.sp) * v.scale;
+    }
+
+    function setView(b: any, w: number, h: number) {
+        const cos = Math.cos(yaw), sin = Math.sin(yaw);
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2, cz = (b.min.z + b.max.z) / 2;
+        let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+        for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+            const dx = x - cx, dy = y - cy, dz = z - cz;
+            const u = dx * cos - dy * sin;
+            const v = -((dx * sin + dy * cos) * cp + dz * sp);
+            minU = Math.min(minU, u); maxU = Math.max(maxU, u);
+            minV = Math.min(minV, v); maxV = Math.max(maxV, v);
+        }
+        const pad = big ? 40 : 14;
+        const scale = zoom * Math.min((w - 2 * pad) / Math.max(1e-6, maxU - minU),
+            (h - 2 * pad) / Math.max(1e-6, maxV - minV));
+        view = { cx, cy, cz, cos, sin, cp, sp, scale,
+                 ox: w / 2 - scale * (minU + maxU) / 2, oy: h / 2 - scale * (minV + maxV) / 2 };
+    }
+
+    function drawLayer(b: any, w: number, h: number, dpr: number) {
+        if (!layer) layer = document.createElement("canvas");
+        layer.width = Math.round(w * dpr);
+        layer.height = Math.round(h * dpr);
+        const ctx = layer.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        // Origin axes
+        const axisLen = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, 1) * 0.15;
+        screen(0, 0, 0);
+        const ox = toScreenX, oy = toScreenY;
+        const axes: [string, number[]][] = [
+            ["#e57373", [axisLen, 0, 0]], ["#81c784", [0, axisLen, 0]], ["#64b5f6", [0, 0, axisLen]]
+        ];
+        ctx.lineWidth = 2;
+        for (const [color, d] of axes) {
+            screen(d[0], d[1], d[2]);
+            ctx.strokeStyle = color;
+            ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(toScreenX, toScreenY); ctx.stroke();
+        }
+
+        const p = tp?.positions;
+        const r = tp?.rapids;
+        if (p && p.length >= 6) {
+            const count = p.length / 3;
+            const s = dragging ? Math.max(1, Math.ceil(count / 15000)) : 1;
+            const rapids = new Path2D();
+            const cuts = new Path2D();
+            screen(p[0], p[1], p[2]);
+            let lx = toScreenX, ly = toScreenY;
+            for (let i = s; i < count + s - 1; i += s) {
+                const k = Math.min(i, count - 1);
+                const j = k * 3;
+                screen(p[j], p[j + 1], p[j + 2]);
+                const path = r && r[k] ? rapids : cuts;
+                path.moveTo(lx, ly);
+                path.lineTo(toScreenX, toScreenY);
+                lx = toScreenX; ly = toScreenY;
+            }
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = "rgba(168, 163, 179, 0.45)";
+            ctx.stroke(rapids);
+            ctx.lineWidth = big ? 1.4 : 1.2;
+            ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#d0bcff";
+            ctx.stroke(cuts);
+        }
+    }
+
     function draw() {
         if (!canvas || !wrap) return;
         const dpr = window.devicePixelRatio || 1;
@@ -61,88 +147,31 @@
             canvas.height = Math.round(h * dpr);
         }
         const ctx = canvas.getContext("2d");
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         const b = bounds();
-        if (!b) return;
+        if (!b || !w || !h) return;
 
-        const cx = (b.min.x + b.max.x) / 2;
-        const cy = (b.min.y + b.max.y) / 2;
-        const cz = (b.min.z + b.max.z) / 2;
-        const cos = Math.cos(yaw), sin = Math.sin(yaw);
-        const cp = Math.cos(pitch), sp = Math.sin(pitch);
-
-        // Rotate about Z (yaw), then tilt toward the viewer (pitch). Orthographic.
-        const project = (x: number, y: number, z: number) => {
-            x -= cx; y -= cy; z -= cz;
-            const rx = x * cos - y * sin;
-            const ry = x * sin + y * cos;
-            return [rx, -(ry * cp + z * sp)];
-        };
-
-        // Fit the bounding box corners
-        let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
-        for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
-            const [u, v] = project(x, y, z);
-            minU = Math.min(minU, u); maxU = Math.max(maxU, u);
-            minV = Math.min(minV, v); maxV = Math.max(maxV, v);
+        const key = [w, h, dpr, yaw, pitch, zoom, big, dragging, accentGen].join(",");
+        if (key !== layerKey || layerTp !== tp) {
+            setView(b, w, h);
+            drawLayer(b, w, h, dpr);
+            layerKey = key;
+            layerTp = tp;
         }
-        const pad = big ? 40 : 14;
-        const scale = zoom * Math.min((w - 2 * pad) / Math.max(1e-6, maxU - minU),
-            (h - 2 * pad) / Math.max(1e-6, maxV - minV));
-        const ox = w / 2 - scale * (minU + maxU) / 2;
-        const oy = h / 2 - scale * (minV + maxV) / 2;
-        const toScreen = (x: number, y: number, z: number) => {
-            const [u, v] = project(x, y, z);
-            return [ox + u * scale, oy + v * scale];
-        };
-
-        // Origin axes
-        const axisLen = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, 1) * 0.15;
-        const o = toScreen(0, 0, 0);
-        const axes: [string, number[]][] = [
-            ["#e57373", [axisLen, 0, 0]], ["#81c784", [0, axisLen, 0]], ["#64b5f6", [0, 0, axisLen]]
-        ];
-        ctx.lineWidth = 2;
-        for (const [color, d] of axes) {
-            const e = toScreen(d[0], d[1], d[2]);
-            ctx.strokeStyle = color;
-            ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
-        }
-
-        const p = tp?.positions;
-        const sp2 = tp?.speeds;
-        if (p && p.length >= 6) {
-            const count = p.length / 3;
-            const limit = dragging ? 15000 : 400000;
-            const stride = Math.max(1, Math.ceil(count / limit));
-            const rapids = new Path2D();
-            const cuts = new Path2D();
-            let last = toScreen(p[0], p[1], p[2]);
-            for (let i = stride; i < count; i += stride) {
-                const j = Math.min(i, count - 1) * 3;
-                const next = toScreen(p[j], p[j + 1], p[j + 2]);
-                const rapid = sp2 ? isNaN(sp2[Math.min(i, count - 1)]) : false;
-                const path = rapid ? rapids : cuts;
-                path.moveTo(last[0], last[1]);
-                path.lineTo(next[0], next[1]);
-                last = next;
-            }
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = "rgba(168, 163, 179, 0.45)";
-            ctx.stroke(rapids);
-            ctx.lineWidth = big ? 1.4 : 1.2;
-            ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#d0bcff";
-            ctx.stroke(cuts);
-        }
+        if (layer) ctx.drawImage(layer, 0, 0);
 
         if (tool) {
-            const t = toScreen(tool.x, tool.y, tool.z);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            screen(tool.x, tool.y, tool.z);
             ctx.fillStyle = "#f0b45a";
-            ctx.beginPath(); ctx.arc(t[0], t[1], big ? 6 : 4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(toScreenX, toScreenY, big ? 6 : 4, 0, Math.PI * 2); ctx.fill();
         }
     }
+    let layerTp: Toolpath | null = null;
+
+    function accentChanged() { accentGen++; schedule(); }
 
     // Drag to rotate
     let lastX = 0, lastY = 0, pointerId = -1;
@@ -183,14 +212,15 @@
         } else {
             window.addEventListener("resize", schedule);
         }
-        window.addEventListener("shop-accent", schedule);
+        window.addEventListener("shop-accent", accentChanged);
         schedule();
     });
 
     onDestroy(() => {
         observer?.disconnect();
         window.removeEventListener("resize", schedule);
-        window.removeEventListener("shop-accent", schedule);
+        window.removeEventListener("shop-accent", accentChanged);
+        layer = null;
         if (frame) cancelAnimationFrame(frame);
     });
 </script>
@@ -211,6 +241,8 @@
                 No file loaded
             {/if}
         </div>
+    {:else if tp.tooBig}
+        <div class="hint">This file is too big to draw here.<br>Times and progress still work.</div>
     {:else if !tp.positions}
         <div class="hint">Loading toolpath…</div>
     {/if}

@@ -1,0 +1,22 @@
+# Boot splash: splash.png (1366x768, made by tools/make-splash.py) centred,
+# scaled down to fit smaller screens, on the touchscreen's background colour.
+Window.SetBackgroundTopColor(0.110, 0.102, 0.133);
+Window.SetBackgroundBottomColor(0.110, 0.102, 0.133);
+
+screenW = Window.GetWidth();
+screenH = Window.GetHeight();
+image = Image("splash.png");
+imageW = image.GetWidth();
+imageH = image.GetHeight();
+
+scale = 1;
+if (imageW / screenW > scale) {
+  scale = imageW / screenW;
+}
+if (imageH / screenH > scale) {
+  scale = imageH / screenH;
+}
+
+resized = image.Scale(imageW / scale, imageH / scale);
+sprite = Sprite(resized);
+sprite.SetPosition((screenW - resized.GetWidth()) / 2, (screenH - resized.GetHeight()) / 2, -100);

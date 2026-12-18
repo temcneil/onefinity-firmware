@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=onefinity-todd
+Description=Boot splash in the touchscreen's look (Onefinity logo, unofficial build)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/onefinity-todd
+ScriptFile=/usr/share/plymouth/themes/onefinity-todd/onefinity-todd.script

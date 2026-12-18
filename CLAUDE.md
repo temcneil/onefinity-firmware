@@ -82,8 +82,8 @@ There is no automated test suite. What has worked:
 | Touchscreen UI (Svelte 3, TypeScript) | `src/svelte-components/src/shop/` (entry `main.ts`, `App.svelte`) |
 | Classic Onefinity UI (old Vue + pug) | `src/pug`, `src/js`, `src/stylus`, plus Svelte dialogs in `src/svelte-components/src/dialogs` |
 | Python server | `src/py/bbctrl/` (`Web.py` routes and most new endpoints) |
-| Our new Python modules | `History.py`, `Maintenance.py`, `Backup.py`, parts of `Web.py`, `Mach.py` (`_check_end`) |
-| Pi scripts and installer | `scripts/` (`install.sh`, `xinitrc`, `check-bbctrl-update`, `halt-screen`) |
+| Our new Python modules | `History.py`, `Maintenance.py`, `Backup.py`, `ScreenWatchdog.py`, parts of `Web.py`, `Mach.py` (`_check_end`) |
+| Pi scripts and installer | `scripts/` (`install.sh`, `xinitrc`, `check-bbctrl-update`, `halt-screen`, `splash`) |
 | Packaging | `tools/build-package.sh`, `.github/workflows/build.yml` |
 | Changes from stock, by version | `CHANGELOG-TODD.md` |
 

@@ -15,7 +15,7 @@
             notice.set("Settings can't be changed while the machine is running");
             return;
         }
-        location.href = `/${hash}`;
+        location.href = `/index.html${hash}`;
     }
 
     $: tiles = [
