@@ -10,6 +10,7 @@ runs on one worker thread and handlers yield its futures.
 
 import os
 import io
+import sys
 import json
 import time
 import socket
@@ -102,11 +103,24 @@ def update_settings(ctrl, changes):
 
 # ---------------------------------------------------------------- SMB
 
-def _connect(data):
+# The installer copies pysmb and pyasn1 here (3.9.2). It goes first on the
+# import path so an older system pyasn1 can't shadow the one pysmb needs.
+PYLIB_DIR = '/usr/local/lib/onefinity-todd/pylib'
+
+
+def _load_smb():
+    if os.path.isdir(PYLIB_DIR) and PYLIB_DIR not in sys.path:
+        sys.path.insert(0, PYLIB_DIR)
     try:
         from smb.SMBConnection import SMBConnection
-    except ImportError:
-        raise BackupError('The NAS backup library is missing. Reinstall the firmware.')
+        return SMBConnection
+    except ImportError as e:
+        raise BackupError('The NAS backup library did not load (%s). '
+                          'Reinstall the firmware.' % e)
+
+
+def _connect(data):
+    SMBConnection = _load_smb()
 
     host = data['host']
     if not host or not data['share']:

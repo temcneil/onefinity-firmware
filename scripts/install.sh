@@ -172,13 +172,18 @@ if [ $? -ne 0 ]; then
     pip3 install scripts/pathtools-0.1.2.tar.gz scripts/watchdog-v0.10.6.tar.gz
 fi
 
-# SMB library for NAS backups (3.2.0). Pure Python, shipped with the firmware
-# because Raspbian Stretch's package mirrors are gone. --no-deps: pysmb 1.2.8
-# only needs pyasn1.
-python3 -c "import pyasn1" 2>/dev/null ||
-    pip3 install --no-deps --no-index scripts/pyasn1-0.4.8.tar.gz
-python3 -c "import smb.SMBConnection" 2>/dev/null ||
-    pip3 install --no-deps --no-index scripts/pysmb-1.2.8.zip
+# SMB library for NAS backups. Pure Python, shipped unpacked in lib/pylib and
+# copied to its own folder; Backup.py adds that folder to its import path.
+# (3.2.0 to 3.9.1 used pip3 on the sdists, which failed on real controllers.)
+PYLIB_DIR=/usr/local/lib/onefinity-todd/pylib
+if [ -d lib/pylib ]; then
+    rm -rf $PYLIB_DIR.new
+    mkdir -p /usr/local/lib/onefinity-todd
+    cp -r lib/pylib $PYLIB_DIR.new
+    chmod -R a+rX $PYLIB_DIR.new
+    rm -rf $PYLIB_DIR
+    mv $PYLIB_DIR.new $PYLIB_DIR
+fi
 
 # Install bbctrl
 if $UPDATE_PY; then

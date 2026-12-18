@@ -1,5 +1,11 @@
 # Changelog (custom firmware)
 
+## 3.9.2
+- Fix NAS backups saying "The NAS backup library is missing". The SMB library (pysmb 1.2.8 and pyasn1
+  0.4.8) now ships unpacked and is copied to /usr/local/lib/onefinity-todd/pylib instead of being
+  installed with pip3, which failed on the controller. Backups load it from there first. If it still
+  can't load, the message now says why.
+
 ## 3.9.1
 - The on-screen E-STOP now asks "E-stop the machine?" first, like the phone and Windows apps, so an
   accidental tap (at the machine or from a browser) doesn't trip the machine. The hardwired E-stop on the

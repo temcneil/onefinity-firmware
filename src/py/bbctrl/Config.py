@@ -43,7 +43,7 @@ class Config(object):
         self.values = {}
 
         try:
-            self.version = "3.9.1"
+            self.version = "3.9.2"
 
             # Load config template
             with open(get_resource('http/config-template.json'), 'r',

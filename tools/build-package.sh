@@ -99,6 +99,22 @@ mkdir -p "$PKG/bin"
 gunzip -c "$FFMPEG_CACHE" > "$PKG/bin/ffmpeg"
 chmod 755 "$PKG/bin/ffmpeg"
 
+# SMB library for NAS backups, unpacked as plain Python so the installer only
+# has to copy it (3.9.2: pip3 install of the sdists failed on the controller).
+# pysmb ships separate python2/ and python3/ trees; only python3/ is used.
+PYLIB="$PKG/lib/pylib"
+rm -rf "$PYLIB" && mkdir -p "$PYLIB"
+PYTMP=$(mktemp -d)
+unzip -q scripts/pysmb-1.2.8.zip -d "$PYTMP"
+tar xzf scripts/pyasn1-0.4.8.tar.gz -C "$PYTMP"
+cp -r "$PYTMP/pysmb-1.2.8/python3/smb" "$PYTMP/pysmb-1.2.8/python3/nmb" "$PYTMP/pyasn1-0.4.8/pyasn1" "$PYLIB/"
+rm -rf "$PYTMP"
+find "$PYLIB" -name '__pycache__' -prune -exec rm -rf {} \;
+find "$PYLIB" -type d -name tests -prune -exec rm -rf {} \;
+for m in smb/SMBConnection.py nmb/NetBIOS.py pyasn1/type/univ.py; do
+    [ -f "$PYLIB/$m" ] || { echo "Missing $m in the bundled SMB library" >&2; exit 1; }
+done
+
 for bin in src/avr/bbctrl-avr-firmware.hex src/bbserial/bbserial.ko src/py/camotics/gplan.so; do
     [ -f "$PKG/$bin" ] || { echo "Missing $bin from the upstream package" >&2; exit 1; }
 done
