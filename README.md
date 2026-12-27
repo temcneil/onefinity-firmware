@@ -33,7 +33,8 @@ screen is one tap away under Settings, or at `/index.html`)
   which only streams while it is on screen.
 - G-code messages (M0 / pause reasons) with OK buttons, macro buttons along the bottom.
 - MDI and console pop-up with an on-screen G-code keypad and recent commands.
-- Everything that moves the machine asks first. The on-screen E-STOP asks too, so a stray tap can't trip the
+- Start, homing, probing, go to origin and other bigger moves ask first. Jog step buttons move right away, like
+  stock. The on-screen E-STOP asks too, so a stray tap can't trip the
   machine; use the hardwired E-stop for an instant stop.
 - IP address in the top bar; tap it for an info pop-up with the address, firmware version, network and Pi
   temperature.
